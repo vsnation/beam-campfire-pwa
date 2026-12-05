@@ -25,6 +25,7 @@ import { chatFor, forgetChat, cleanName, nameProblem, ChatError, NAME_MAX } from
 import { chatVaultFor } from '../lib/chat_vault.js';
 import { displayText, BODY_MAX_CHARS } from '../lib/chat_proto.js';
 import { t, tk, dateLocale } from '../lib/i18n.js';
+import { exportChatsSheet, pickChatsFile } from './chat_backup_ui.js';
 
 const POLL_MS = 5000;
 const QUOTE_DEBOUNCE_MS = 400;
@@ -107,7 +108,14 @@ export default function messages(app) {
       return put(body, notice('error', why(e)), secondary(t('Try again'), load));
     }
     if (!alive) return;
-    if (!me.profile) return put(body, ...registerParts());
+    if (!me.profile) {
+      // Chats brought in from a file can be read before this wallet has a name (a new wallet starts without
+      // one): listed under the form, so they are never out of sight.
+      const saved = await chat.conversations().catch(() => []);
+      if (!alive) return;
+      const savedList = saved.length ? [h('h3', { class: 'section-title', text: t('Your saved chats') }), h('div', { class: 'card list', 'data-testid': 'chat-saved' }, ...saved.map((c) => convRow(c)))] : [];
+      return put(body, ...registerParts(), ...savedList);
+    }
     await renderList();
     if (!stopPoll) stopPoll = poller(app, () => alive, () => renderList());
   }
@@ -297,7 +305,15 @@ export default function messages(app) {
         : null;
     const list = convs.length
       ? h('div', { class: 'card list', 'data-testid': 'chat-list' }, ...convs.map((c) => convRow(c)))
-      : h('div', { class: 'card empty', 'data-testid': 'chat-empty' }, icon('chat'), h('p', { text: t('No chats yet.') }), h('p', { class: 'small', text: t('Write to someone by their @name.') }));
+      : h(
+          'div',
+          { class: 'card empty', 'data-testid': 'chat-empty' },
+          icon('chat'),
+          h('p', { text: t('No chats yet.') }),
+          h('p', { class: 'small', text: t('Write to someone by their @name.') }),
+          // A new device starts with none: the way to bring them over is right here.
+          textButton(t('Bring chats from a file'), () => pickChatsFile(app), { 'data-testid': 'chat-empty-import' }),
+        );
     put(body, head, moved, list);
     // "New chat" appears once there is a name to write with.
     actions.classList.remove('hidden');
@@ -331,7 +347,29 @@ export default function messages(app) {
   const newChat = primary(h('span', {}, t('New chat')), () => openNewChat(app, chat), { 'data-testid': 'chat-new' });
   newChat.prepend(icon('plus'));
   const actions = h('div', { class: 'hidden' }, newChat);
-  const el = screen({ title: t('Messages'), back: () => app.back('home'), actions: [actions], cls: 'plain' }, body);
+  // Chats to and from a file: to read them on a new device or in another wallet (Settings -> Backup has it too).
+  const listMenu = h('button', {
+    class: 'icon-btn',
+    type: 'button',
+    'aria-label': t('More'),
+    'data-testid': 'chats-menu',
+    onclick: () =>
+      openSheet(
+        (close) => [
+          h('h2', { text: t('Chats') }),
+          h(
+            'div',
+            { class: 'card list chat-menu' },
+            h('button', { class: 'row', type: 'button', 'data-testid': 'chats-menu-save', onclick: () => (close(), exportChatsSheet(app)) }, icon('download'), h('span', { class: 'main' }, h('div', { class: 't', text: t('Save chats to a file') }), h('div', { class: 's', text: t('To read them on a new device or in another wallet.') }))),
+            // The picker must open from the tap itself, so it opens before the menu closes.
+            h('button', { class: 'row', type: 'button', 'data-testid': 'chats-menu-import', onclick: () => (pickChatsFile(app), close()) }, icon('file'), h('span', { class: 'main' }, h('div', { class: 't', text: t('Bring chats from a file') }), h('div', { class: 's', text: t('Messages already here stay as they are; nothing is removed.') }))),
+          ),
+          textButton(t('Cancel'), close),
+        ],
+        { label: t('Chats') },
+      ),
+  }, icon('more'));
+  const el = screen({ title: t('Messages'), back: () => app.back('home'), right: listMenu, actions: [actions], cls: 'plain' }, body);
   load();
   return {
     el,
@@ -475,13 +513,16 @@ export function chatThread(app, params = {}) {
 
   function bubble(m, pos) {
     const time = new Date(m.ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
-    const failed = m.dir === 'out' && m.state === 'failed';
-    const meta = h('span', { class: 'meta' }, h('span', { text: time }), m.dir === 'out' ? h('span', { class: `tick ${m.state || ''}`, title: t(TICK_WORDS[m.state] || TICK_WORDS.sent), 'aria-label': t(TICK_WORDS[m.state] || TICK_WORDS.sent) }, icon(TICKS[m.state] || 'check')) : null);
+    // An imported message (brought in from a chats file) is never sent again from here.
+    const failed = m.dir === 'out' && m.state === 'failed' && !m.imported;
+    // Brought in from a chats file: marked, so a file cannot pass its messages off as ones that arrived here.
+    const fromFile = m.imported ? h('span', { class: 'from-file', title: t('Brought in from a file'), 'aria-label': t('Brought in from a file'), 'data-testid': 'chat-imported' }, icon('file')) : null;
+    const meta = h('span', { class: 'meta' }, fromFile, h('span', { text: time }), m.dir === 'out' ? h('span', { class: `tick ${m.state || ''}`, title: t(TICK_WORDS[m.state] || TICK_WORDS.sent), 'aria-label': t(TICK_WORDS[m.state] || TICK_WORDS.sent) }, icon(TICKS[m.state] || 'check')) : null);
     const text = displayText(m.body);
     const onlyEmoji = /^\p{Extended_Pictographic}(‍?\p{Extended_Pictographic}|️|\p{Emoji_Modifier})*$/u.test(text) && [...text].length <= 6;
     return h(
       'div',
-      { class: `bubble ${m.dir} ${pos}${failed ? ' failed' : ''}${onlyEmoji ? ' emoji' : ''}`, 'data-testid': 'chat-msg', 'data-dir': m.dir, 'data-state': m.state || '' },
+      { class: `bubble ${m.dir} ${pos}${failed ? ' failed' : ''}${onlyEmoji ? ' emoji' : ''}${m.imported ? ' imported' : ''}`, 'data-testid': 'chat-msg', 'data-dir': m.dir, 'data-state': m.state || '' },
       h('div', { class: 'text' }, text, meta),
       failed ? h('button', { class: 'retry', type: 'button', 'data-testid': 'chat-retry', onclick: () => send(m.body, m.id) }, icon('refresh'), t('Not sent. Try again')) : null,
     );

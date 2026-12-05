@@ -37,6 +37,7 @@ import { passwordWeakness } from '../lib/password_strength.js';
 import { NO_PHRASE_NOTICE, formatFileSize } from '../lib/wallet_file.js';
 import { OWNER_KEY_TEXT } from '../lib/owner_key.js';
 import { walletDataCard } from './wallet_data.js';
+import { chatsBackupCard } from './chat_backup_ui.js';
 import { t, tNodes, dateLocale } from '../lib/i18n.js';
 
 /**
@@ -146,6 +147,7 @@ function existingBackup(app) {
     cloudCard(app),
     notice('warn', ...tNodes('{wallet} Anyone who has both can take your money. Keep the file somewhere private.', { wallet: h('strong', { text: t('The file and your password are your wallet.') }) })),
     walletDataCard(app),
+    chatsBackupCard(app),
     h(
       'div',
       { class: 'card', 'data-testid': 'owner-key-card' },

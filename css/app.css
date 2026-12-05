@@ -1364,3 +1364,8 @@ details.more.card { padding: 12px 16px; }
 .me-card .avatar { width: 36px; height: 36px; font-size: 15px; }
 .me-card .main .s { display: flex; align-items: center; gap: 5px; }
 .me-card .main .s svg { width: 12px; height: 12px; flex: none; }
+
+/* A message brought in from a chats file: a small file mark before its time, so it never passes for one
+   that arrived on this device. */
+.bubble .meta .from-file { display: inline-flex; opacity: 0.75; }
+.bubble .meta .from-file svg { width: 11px; height: 11px; }
