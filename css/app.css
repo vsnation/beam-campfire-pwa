@@ -1093,8 +1093,13 @@ details.more.card { padding: 12px 16px; }
 .tokens-menu-row .ico { background: var(--secondary); color: var(--on-secondary); }
 .token-preview { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
 .swatch-v { display: inline-flex; align-items: center; }
-/* Home's line with a fourth tile (Tokens): each tile as wide as its words, the rest shared, so no label is cut on a 360 px phone. */
-.more-entry:has(.tile:nth-child(4)) .tile { flex: 1 1 auto; padding: 7px 2px; }
+/* Home's line with four or more tiles: equal columns, so no tile is squeezed below its shortest word, and a long word
+   (Nachrichten, Сообщения) hyphenates in the page's language instead of breaking at a random letter. */
+.more-entry:has(.tile:nth-child(4)) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.more-entry:has(.tile:nth-child(4)) .tile { padding: 5px 2px; gap: 2px; min-height: 0; }
+.more-entry:has(.tile:nth-child(4)) .ico { width: 22px; height: 22px; }
+.more-entry:has(.tile:nth-child(4)) .t { font-size: 12.5px; overflow-wrap: normal; word-break: normal; }
+@media (max-width: 365px) { .more-entry:has(.tile:nth-child(4)) .t { font-size: 11.5px; } .more-entry:has(.tile:nth-child(4)) .tile { padding: 5px 1px; } }
 .token-head { padding: 12px 14px; }
 /* Several wallets (screens/wallets.js, add_wallet.js): Home's title is the open wallet's name */
 .topbar .brand .wallet-chip { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; background: none; border: 0; padding: 6px 8px 6px 0; margin: -6px 0; border-radius: 10px; color: var(--text); font: inherit; font-weight: 700; font-size: 18px; cursor: pointer; }
@@ -1252,3 +1257,110 @@ details.more.card { padding: 12px 16px; }
 .fuddle-more { justify-content: center; }
 .fuddle-status > div:not(.fuddle-clock) { display: flex; flex-direction: column; gap: 8px; }
 .fuddle-cost .kv .v, .fuddle-result .kv .v, .fuddle-tour-head .kv .v { white-space: nowrap; }
+
+/* Messages (screens/messages.js): an @ field, the price drawn as − BEAM → locked liquidity, the chat list, bubbles. */
+.hero-mini { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hero-mini .title { margin: 4px 0 0; }
+.at-input { display: flex; align-items: center; gap: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding-left: 12px; }
+.at-input .at { font-weight: 700; color: var(--muted); }
+.at-input .input { border: 0; background: none; flex: 1; min-width: 0; padding-left: 4px; }
+.at-input:focus-within { border-color: var(--primary); }
+#app p.ok { color: var(--success); }
+#app p.bad { color: var(--error); }
+.flow-card { display: flex; flex-direction: column; gap: 6px; }
+.flow-row { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 700; flex-wrap: wrap; }
+.flow-row svg { width: 20px; height: 20px; color: var(--muted); transform: rotate(45deg); }
+.flow-row .flow-out { color: var(--out-text); }
+.flow-row .flow-lock { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; }
+.flow-row .flow-lock svg { transform: none; color: var(--text); width: 18px; height: 18px; }
+.flow-card details summary { cursor: pointer; color: var(--muted); text-align: center; }
+.me-card { display: flex; align-items: center; gap: 12px; }
+.me-card .main .t { font-weight: 700; }
+.me-card .main .s { font-size: 13px; color: var(--muted); }
+/* Avatars: the first letter on one of eight colours fixed by the name, white letters readable on each. */
+.avatar { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; font-weight: 700; font-size: 17px; color: #fff; background: hsl(var(--av-h, 170) 48% 38%); }
+.avatar[data-hue="0"] { --av-h: 170; } .avatar[data-hue="1"] { --av-h: 205; } .avatar[data-hue="2"] { --av-h: 260; } .avatar[data-hue="3"] { --av-h: 300; }
+.avatar[data-hue="4"] { --av-h: 340; } .avatar[data-hue="5"] { --av-h: 20; } .avatar[data-hue="6"] { --av-h: 140; } .avatar[data-hue="7"] { --av-h: 230; }
+.avatar.big { width: 72px; height: 72px; font-size: 30px; }
+
+/* The chat list: name and time on one line, the last words and the unread count on the next. */
+.chat-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.chat-row + .chat-row { border-top: 1px solid var(--border); }
+.chat-row:active { background: var(--surface-2); }
+.chat-row .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.chat-row .line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.chat-row .t { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-row .when { flex: none; font-size: 12px; color: var(--muted); }
+.chat-row .s { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-row .you { color: var(--text-2, var(--muted)); }
+.chat-row.unread .t, .chat-row.unread .s { color: var(--text); font-weight: 700; }
+.chat-row.unread .when { color: var(--on-secondary); font-weight: 600; }
+.chat-row .badge { flex: none; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--primary); color: var(--on-primary); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.card.list:has(.chat-row) { padding: 4px 0; }
+
+/* One conversation. */
+.chat-head { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.chat-head .avatar { width: 36px; height: 36px; font-size: 15px; }
+.chat-head .who { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.chat-head .n { font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-head .s { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.chat-head .s svg { width: 12px; height: 12px; }
+.chat-screen .content { padding-bottom: 92px; }
+/* margin-top:auto: a short conversation sits just above the composer, as in any chat. */
+.chat-thread { display: flex; flex-direction: column; gap: 2px; padding-top: 4px; margin-top: auto; }
+.chat-day { align-self: center; margin: 12px 0 6px; }
+.chat-day span { display: inline-block; padding: 3px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); font-size: 12px; font-weight: 600; color: var(--muted); }
+.bubble { position: relative; max-width: min(78%, 480px); padding: 7px 11px 6px; border-radius: 18px; background: var(--surface); color: var(--text); align-self: flex-start; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12); }
+.bubble.out { align-self: flex-end; background: var(--primary); color: var(--on-primary); }
+/* A group: messages stack tight; the corner by the sender squares off inside the group; space after the last. */
+.bubble.in.first, .bubble.in.mid { border-bottom-left-radius: 6px; }
+.bubble.in.mid, .bubble.in.last { border-top-left-radius: 6px; }
+.bubble.out.first, .bubble.out.mid { border-bottom-right-radius: 6px; }
+.bubble.out.mid, .bubble.out.last { border-top-right-radius: 6px; }
+.bubble.solo, .bubble.last { margin-bottom: 6px; }
+.bubble.in.solo, .bubble.in.last { border-bottom-left-radius: 4px; }
+.bubble.out.solo, .bubble.out.last { border-bottom-right-radius: 4px; }
+.bubble .text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15.5px; line-height: 1.38; }
+/* Time and ticks sit inside the bubble, after the last word when it fits, under it when it does not. */
+.bubble .meta { float: right; display: inline-flex; align-items: center; gap: 3px; margin: 7px 0 -3px 10px; font-size: 11px; line-height: 1; opacity: 0.72; white-space: nowrap; }
+.bubble .tick svg { width: 15px; height: 15px; display: block; }
+.bubble .tick.sending svg { width: 12px; height: 12px; }
+.bubble .tick.delivered { opacity: 1; }
+.bubble.failed { background: color-mix(in srgb, var(--error) 22%, var(--surface)); color: var(--text); }
+.bubble.failed .tick { color: var(--error); opacity: 1; }
+.bubble .retry { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--error); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.bubble .retry svg { width: 14px; height: 14px; }
+.bubble.emoji { background: none; box-shadow: none; padding: 0 2px; }
+.bubble.emoji .text { font-size: 40px; line-height: 1.15; }
+.bubble.emoji .meta { float: none; display: flex; justify-content: flex-end; margin: 2px 0 0; color: var(--muted); opacity: 1; }
+.chat-hello { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 40px auto 0; max-width: 300px; text-align: center; }
+.chat-hello strong { font-size: 18px; }
+.chat-hello p { margin: 4px 0 10px; }
+.chat-hello .chip { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 22px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.chat-hello .chip:active { background: var(--surface-2); }
+/* The composer: a rounded field and a round send button that lights up once there is something to send. */
+.chat-composer { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--border); }
+.chat-composer-in { display: flex; gap: 8px; align-items: flex-end; max-width: 640px; margin: 0 auto; }
+.chat-composer .chat-input { flex: 1; resize: none; min-height: 44px; max-height: 140px; padding: 11px 16px; border-radius: 22px; line-height: 1.35; font-size: 16px; }
+.chat-send { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--primary); color: var(--on-primary); cursor: pointer; transition: background 0.15s, color 0.15s, transform 0.1s; }
+.chat-send:disabled { background: var(--surface-2); color: var(--muted); cursor: default; }
+.chat-send:not(:disabled):active { transform: scale(0.92); }
+.chat-send svg { width: 20px; height: 20px; margin-left: -2px; }
+/* A chat's menu (block, delete) and the bar that replaces the composer once someone is blocked. */
+.chat-menu-head { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 4px 0 14px; }
+.chat-menu-head strong { font-size: 18px; }
+.chat-menu { padding: 4px 0; }
+.chat-menu .row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.chat-menu .row + .row { border-top: 1px solid var(--border); }
+.chat-menu .row svg { width: 20px; height: 20px; flex: none; }
+.chat-menu .row .t { font-weight: 600; }
+.chat-menu .row .s { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: normal; overflow: visible; }
+.chat-menu .row.danger, .chat-menu .row.danger .t { color: var(--error); }
+.chat-blocked { display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 640px; margin: 0 auto; min-height: 44px; color: var(--muted); font-size: 14px; }
+.chat-row .tag { flex: none; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
+
+/* The person's own @name above the chats: a line, not a card. */
+.me-card { padding: 2px 4px 12px; border-bottom: 1px solid var(--border); }
+.me-card .avatar { width: 36px; height: 36px; font-size: 15px; }
+.me-card .main .s { display: flex; align-items: center; gap: 5px; }
+.me-card .main .s svg { width: 12px; height: 12px; flex: none; }

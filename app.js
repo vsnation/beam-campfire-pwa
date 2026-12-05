@@ -50,6 +50,7 @@ import airdrop from './screens/airdrop.js';
 import airdropCreate from './screens/airdrop_create.js';
 import airdropBatches from './screens/airdrop_batches.js';
 import airdropCodes from './screens/airdrop_codes.js';
+import messages, { chatThread } from './screens/messages.js';
 import contacts from './screens/contacts.js';
 import addresses from './screens/addresses.js';
 import checkProof from './screens/check_proof.js';
@@ -76,7 +77,7 @@ applyLook({ theme: readTheme(), skin: readSkin() });
 const SCREENS = {
   welcome, backup, confirmWords, restore, importWallet, setPassword, passkeySetup, ipNotice, fastStart, unlock,
   home, send, review, txStatus, receive, activity, settings, nodeSettings, ownNode, changePassword, about, deleteWallet, ownerKey, problem, install, swap, dapps,
-  names, airdrop, airdropCreate, airdropBatches, airdropCodes,
+  names, airdrop, airdropCreate, airdropBatches, airdropCodes, messages, chatThread,
   contacts, addresses, checkProof, notifications,
   ...NAME_SCREENS,
   ...ETH_SCREENS,
@@ -93,7 +94,7 @@ const SCREENS = {
   movedTab,
 };
 // Screens that need an unlocked, running wallet.
-const NEEDS_WALLET = new Set(['wallets', 'home', 'send', 'review', 'txStatus', 'receive', 'activity', 'settings', 'nodeSettings', 'ownNode', 'changePassword', 'about', 'ownerKey', 'swap', 'dapps', 'names', 'airdrop', 'airdropCreate', 'airdropBatches', 'airdropCodes', 'contacts', 'addresses', 'checkProof', 'notifications', ...Object.keys(NAME_SCREENS), ...Object.keys(ETH_SCREENS), ...Object.keys(BUY_SCREENS), ...Object.keys(TOKEN_SCREENS), ...Object.keys(DEX_SCREENS), ...Object.keys(MINTER_SCREENS), ...Object.keys(COINS_SCREENS), ...Object.keys(STORE_SCREENS), ...Object.keys(FUDDLE_SCREENS)]);
+const NEEDS_WALLET = new Set(['wallets', 'home', 'send', 'review', 'txStatus', 'receive', 'activity', 'settings', 'nodeSettings', 'ownNode', 'changePassword', 'about', 'ownerKey', 'swap', 'dapps', 'names', 'airdrop', 'airdropCreate', 'airdropBatches', 'airdropCodes', 'messages', 'chatThread', 'contacts', 'addresses', 'checkProof', 'notifications', ...Object.keys(NAME_SCREENS), ...Object.keys(ETH_SCREENS), ...Object.keys(BUY_SCREENS), ...Object.keys(TOKEN_SCREENS), ...Object.keys(DEX_SCREENS), ...Object.keys(MINTER_SCREENS), ...Object.keys(COINS_SCREENS), ...Object.keys(STORE_SCREENS), ...Object.keys(FUDDLE_SCREENS)]);
 
 const root = document.getElementById('app');
 

@@ -121,13 +121,18 @@ function intentLabel(intent, pay, get, req = null) {
       return !pay.length && !get.length ? t('Settle the tournament') : null;
     case 'fuddleClaim':
       return !pay.length && get.length >= 1 && get.length <= 2 ? t('Collect {amount}', { amount: beamLast(get, req && req.receives).join(' + ') }) : null;
+    // Messages (lib/chat.js): a name is BEAM paid once; moving messages to this device moves nothing.
+    case 'chatRegister':
+      return one(pay) && !get.length ? t('Pay {amount} for {name}', { amount: pay[0], name: intent.name }) : null;
+    case 'chatMove':
+      return !pay.length && !get.length ? t('Get messages on this device') : null;
     default:
       return null;
   }
 }
 
 // The sheet's title for the wallet's own features (tk: shown with t()).
-const TITLES = { nameRegister: tk('Confirm your name'), nameRenew: tk('Confirm the renewal'), namePay: tk('Approve this payment'), airdropCreate: tk('Confirm your codes'), airdropClaim: tk('Confirm your claim'), airdropCancel: tk('Take back unclaimed codes'), poolAdd: tk('Confirm your deposit'), poolWithdraw: tk('Confirm your withdrawal'), poolCreate: tk('Confirm the new pool'), tokenCreate: tk('Confirm your new token'), tokenMint: tk('Confirm the mint'), burn: tk('Burn for good'), nameTransfer: tk('Confirm the transfer'), nameSell: tk('Confirm the listing'), nameUnlist: tk('Stop selling'), nameBuy: tk('Confirm your purchase'), nameClaim: tk('Confirm your claim'), fuddleEnter: tk('Confirm your game'), fuddleGuess: tk('Confirm your guess'), fuddleLetters: tk('Confirm your letters'), fuddleEnd: tk('End this game'), fuddleRefund: tk('Confirm your refund'), fuddleSettle: tk('Settle the tournament'), fuddleClaim: tk('Collect your payout') };
+const TITLES = { nameRegister: tk('Confirm your name'), nameRenew: tk('Confirm the renewal'), namePay: tk('Approve this payment'), airdropCreate: tk('Confirm your codes'), airdropClaim: tk('Confirm your claim'), airdropCancel: tk('Take back unclaimed codes'), poolAdd: tk('Confirm your deposit'), poolWithdraw: tk('Confirm your withdrawal'), poolCreate: tk('Confirm the new pool'), tokenCreate: tk('Confirm your new token'), tokenMint: tk('Confirm the mint'), burn: tk('Burn for good'), nameTransfer: tk('Confirm the transfer'), nameSell: tk('Confirm the listing'), nameUnlist: tk('Stop selling'), nameBuy: tk('Confirm your purchase'), nameClaim: tk('Confirm your claim'), fuddleEnter: tk('Confirm your game'), fuddleGuess: tk('Confirm your guess'), fuddleLetters: tk('Confirm your letters'), fuddleEnd: tk('End this game'), fuddleRefund: tk('Confirm your refund'), fuddleSettle: tk('Settle the tournament'), fuddleClaim: tk('Collect your payout'), chatRegister: tk('Confirm your name'), chatMove: tk('Get messages here') };
 
 /** What the rows call what leaves and what arrives, for the wallet's own DEX pool moves (tk: shown with t()). */
 const ROW_WORDS = { poolAdd: [tk('You add'), tk('You get')], poolWithdraw: [tk('You return'), tk('You get back')], poolCreate: [tk('Deposit (locked)'), tk('You receive')] };
@@ -157,6 +162,7 @@ function intentNote(intent) {
       t('{fee} BEAM go to the BEAM DAO as the issuance fee and {deposit} BEAM stay locked with the token, even if you never mint it.', { fee: formatAmount(BigInt(intent.issueFee)), deposit: formatAmount(BigInt(intent.deposit)) }),
     );
   }
+  if (intent.action === 'chatRegister') return notice('info', h('strong', { text: `${t('Yours for good.')} ` }), t('The name never expires. The BEAM becomes BEAM + NPH liquidity locked in the messages contract, where nobody can take it out.'));
   if (intent.action === 'burn') return notice('error', h('strong', { text: `${t('Nobody can undo this.')} ` }), t('The tokens are locked in a contract that has no way to give anything back.'));
   return null;
 }

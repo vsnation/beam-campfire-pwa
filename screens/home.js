@@ -281,7 +281,7 @@ export default function home(app) {
   // Contact names on the payment rows (sealed per wallet; read once per unlock).
   loadContacts(app).then(() => render(wallet.state), () => {});
 
-  // dApps, BEAM names, airdrop codes and Tokens share one line, no taller than the dApps row it took over:
+  // dApps, BEAM names, airdrop codes, Messages and Tokens share one line, no taller than the dApps row it took over:
   // Home scrolls no further than before. Each is one tap away.
   const tile = (testid, ico, text, to, label = null) =>
     h('button', { class: 'tile', type: 'button', onclick: () => app.go(to), 'data-testid': testid, 'aria-label': label }, h('span', { class: 'ico' }, icon(ico)), h('span', { class: 't', text }));
@@ -290,7 +290,10 @@ export default function home(app) {
     { class: 'card more-entry' },
     tile('open-dapps', 'apps', t('dApps'), 'dapps', t('dApps: Beam DEX, NFT Gallery and more')),
     tile('names', 'at', t('BEAM names'), 'names'),
-    tile('airdrop', 'gift', t('Airdrop codes'), 'airdrop'),
+    tile('airdrop', 'gift', t('Airdrop'), 'airdrop', t('Airdrop codes')),
+    // "Chats" on the tile (a short word in every language: "Messages" was cut on a 360 px phone in English, at
+    // 375 in German, Russian, Portuguese); the screen it opens is called Messages, and so is the tile to a reader.
+    tile('messages', 'chat', t('Chats'), 'messages', t('Messages')),
     h('button', { class: 'tile', type: 'button', onclick: () => openTokensMenu(app), 'data-testid': 'tokens-entry', 'aria-label': t('Tokens: create your own, mint more, burn') }, h('span', { class: 'ico' }, icon('coins')), h('span', { class: 't', text: t('Tokens') })),
   );
 
