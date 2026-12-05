@@ -1,6 +1,6 @@
 {
  "app": "beam-campfire-pwa",
- "version": "0.2.25",
+ "version": "0.2.26",
  "files": [
   {
    "path": "app.js",
@@ -474,13 +474,13 @@
   },
   {
    "path": "lib/chat.js",
-   "sha256": "993c4c7b057f2f2f9f59302a850a78c9512b4f7b598fabebb68d258c5d8723cc",
-   "size": 37896
+   "sha256": "7e04887c7fe88f615ce9341e2fb2bdce0e167fb948ebb2dbfe34b01288325a39",
+   "size": 41838
   },
   {
    "path": "lib/chat_proto.js",
-   "sha256": "e8f389e62aa67b0a4fc3258b9b532f0d84f8acda31f13ca6a29ec43dcbfbbaca",
-   "size": 6919
+   "sha256": "728281dc5f7a571c8dfe739e26bdbb694d89742596fd31d177faf551289cc139",
+   "size": 7500
   },
   {
    "path": "lib/chat_vault.js",
@@ -1074,7 +1074,7 @@
   },
   {
    "path": "lib/version.js",
-   "sha256": "e4c2b460b5b441e3c30f535e97ca389dbdd6c3db7cedc3b9a7e9b69894efd647",
+   "sha256": "bbbf77cb2c69bc7c42eed0effd43a671551e7721a408be2160ce23d4f0868344",
    "size": 1276
   },
   {
@@ -1759,13 +1759,13 @@
   },
   {
    "path": "vendor/engine/wasm-client.js",
-   "sha256": "3fd95cd366771dc0bc762ea8929ddb3b495a5081ad606a17f001e9639c13d160",
+   "sha256": "003ee399db55d5b6dd49ef5a4ef098f2765d956addbf9796bbf0d51c2898e6f0",
    "size": 262725
   },
   {
    "path": "vendor/engine/wasm-client.wasm",
-   "sha256": "6998bab0a937a570b0181381d61c2023d82db2fd5bdb263eec285e97e04778c6",
-   "size": 5860695
+   "sha256": "d6ff0ba84c23a6cdb7fdbfd3a57596cd948af276ad0df3f894b5238b8846b67d",
+   "size": 5862201
   },
   {
    "path": "vendor/engine/wasm-client.worker.js",
