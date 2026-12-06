@@ -12,7 +12,7 @@
  *     person; a name paid before says whether its owner is the same (a node could lie: audit D-1).
  */
 import { h, shorten, put } from '../lib/dom.js';
-import { screen, primary, notice, textButton } from '../lib/ui.js';
+import { screen, primary, notice, textButton, toast } from '../lib/ui.js';
 import { formatAmount } from '../lib/amount.js';
 import { wallet, sendModeFor } from '../lib/wallet.js';
 import { confirmIdentity } from '../lib/auth_ui.js';
@@ -21,6 +21,7 @@ import { bans, nameProblemText } from './names.js';
 import { contactNameFor, readNamePin, pinNamePayment, NAME_PIN_UNREAD } from '../lib/contacts.js';
 import { cleanNote } from '../lib/payments.js';
 import { t } from '../lib/i18n.js';
+import { haptic } from '../lib/haptics.js';
 
 export default function review(app, p) {
   if (p && p.kind === 'name' && p.name && p.ownerKey && p.amount != null) return nameReview(app, p);
@@ -52,13 +53,28 @@ export default function review(app, p) {
     cta.textContent = t('Sending…');
     try {
       const txId = await wallet.send({ address: p.address, amount: p.amount, assetId: p.assetId, mode, comment: note });
+      haptic('success'); // the payment is on its way: felt as well as seen
       app.sendDraft = null;
       // Started from a chat (/tip or "Send BEAM"): the chat shows it too, once the payment has gone. Only the asset
       // and the address the chat opened Send with; the payment itself is this screen's, approved as any other.
       const tip = app.chatTip;
       app.chatTip = null;
       if (tip && tip.addr === p.address && Number(p.assetId) === tip.aid) {
-        import('./messages.js').then(({ chatOf }) => chatOf(app).post(tip.conv, { tip: { amount: String(p.amount), aid: tip.aid, to: tip.to, txId }, ...(tip.re ? { re: tip.re } : {}) })).catch(() => {});
+        import('./messages.js')
+          .then(({ chatOf }) => chatOf(app).post(tip.conv, { tip: { amount: String(p.amount), aid: tip.aid, to: tip.to, txId }, ...(tip.re ? { re: tip.re } : {}) }))
+          // the chat open now draws the tip's card at once, not on its next look
+          .then(() => window.dispatchEvent(new CustomEvent('campfire:chat-changed', { detail: { conv: tip.conv } })))
+          // the payment went; only the chat's note of it did not: said, so nobody looks for a card that is not there
+          .catch(() => toast(t('The payment went, but the chat could not show it. Activity has it.'), 6000));
+        // Back to the chat it began in, as a messenger does: the tip's card there follows the payment's status
+        // (Activity has it too). A payment the other side must accept says to keep the app open meanwhile.
+        if (tip.back && app.has(tip.back.name)) {
+          const amountText = `${formatAmount(p.amount)} ${unit}`;
+          // replace: this review never comes back on Back (its payment has gone; a second one must start over)
+          app.go(tip.back.name, tip.back.params, { replace: true });
+          toast(mode.receiverMustBeOnline ? t('{amount} is on its way. Keep Beam PWA open until it completes; the chat shows how it goes.', { amount: amountText }) : t('{amount} is on its way; the chat shows how it goes.', { amount: amountText }), 6000);
+          return;
+        }
       }
       app.go('txStatus', { txId, amount: p.amount, fee: p.fee, assetId: p.assetId, address: p.address, mustBeOnline: mode.receiverMustBeOnline }, { replace: true });
     } catch (e) {
@@ -84,7 +100,7 @@ export default function review(app, p) {
       note ? h('div', { class: 'kv' }, h('span', { class: 'k', text: t('Note (only you see it)') }), h('span', { class: 'v', 'data-testid': 'review-note', text: note })) : null,
     ),
     notice('info', mode.explanation, mode.receiverMustBeOnline ? ` ${t('Keep Beam PWA open until it completes. If nobody accepts it, it is cancelled and the money stays yours.')}` : ''),
-    app.chatTip && app.chatTip.addr === p.address && Number(p.assetId) === app.chatTip.aid ? h('p', { class: 'small center', 'data-testid': 'review-chat-tip', text: t('Once it is sent, the chat you came from shows it too.') }) : null,
+    app.chatTip && app.chatTip.addr === p.address && Number(p.assetId) === app.chatTip.aid ? h('p', { class: 'small center', 'data-testid': 'review-chat-tip', text: t('Once it is sent, you are back in the chat, which shows it.') }) : null,
     msg,
   );
   return { el };

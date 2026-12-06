@@ -24,11 +24,11 @@ import { syncReason } from '../lib/sync.js';
 import { chatFor, forgetChat, cleanName, nameProblem, ChatError, NAME_MAX } from '../lib/chat.js';
 import { chatVaultFor } from '../lib/chat_vault.js';
 import { displayText, BODY_MAX_CHARS } from '../lib/chat_proto.js';
-import { tapFeedback } from '../lib/haptics.js';
+import { haptic, tapFeedback } from '../lib/haptics.js';
 import { t, tk, dateLocale } from '../lib/i18n.js';
 import { exportChatsSheet, pickChatsFile } from './chat_backup_ui.js';
 import { groupAvatar, groupName, inviteRow, hiddenInvites, createGroupSheet, findGroupsSheet } from './chat_groups_ui.js';
-import { richParts, richKey, messageMenu, onHold, replyBar, attachButton, voiceButton, formatText, swipeToReply, composerKeys, commandHints, looksLikeTip, doubleTapReact, jumpTo, parseTip, startTip, forgetMedia } from './chat_rich_ui.js';
+import { richParts, richKey, messageMenu, onHold, replyBar, attachButton, voiceButton, formatText, swipeToReply, composerKeys, commandHints, looksLikeTip, stickToNewest, doubleTapReact, jumpTo, parseTip, startTip, forgetMedia } from './chat_rich_ui.js';
 
 const POLL_MS = 5000;
 const QUOTE_DEBOUNCE_MS = 400;
@@ -575,7 +575,7 @@ export function chatThread(app, params = {}) {
 
   function bubble(m, pos, msgs = []) {
     const time = new Date(m.ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
-    const rich = richParts(chat, pk, m, msgs, { nameOf: (k) => (peer && (!k || k === pk) ? at(peer.name) : ''), refresh: () => ((lastKeys = ''), render()) });
+    const rich = richParts(chat, pk, m, msgs, { app, nameOf: (k) => (peer && (!k || k === pk) ? at(peer.name) : ''), refresh: () => ((lastKeys = ''), render()) });
     // An imported message (brought in from a chats file) is never sent again from here.
     const failed = m.dir === 'out' && m.state === 'failed' && !m.imported;
     // Brought in from a chats file: marked, so a file cannot pass its messages off as ones that arrived here.
@@ -655,6 +655,7 @@ export function chatThread(app, params = {}) {
     try {
       await p;
     } catch (e) {
+      haptic('error'); // not sent: felt, as the bubble's "Not sent. Try again" shows
       if (e && e.code !== 'sendFailed') toast(why(e));
     }
     render();
@@ -798,11 +799,17 @@ export function chatThread(app, params = {}) {
   // Ticks change when delivery notes arrive (the poller stores them): redrawn on the same beat.
   const redraw = setInterval(() => alive && render(), POLL_MS);
   render().then(scrollDown);
+  const unstick = stickToNewest(el);
+  // a tip sent from this chat (review.js) tells it once its card is kept: drawn now, not on the next look
+  const onChanged = (e) => alive && e.detail && e.detail.conv === pk && render();
+  window.addEventListener('campfire:chat-changed', onChanged);
   if (window.matchMedia('(pointer: fine)').matches) focusSoon(box); // i18n-ignore: a CSS media query
   return {
     el,
     destroy() {
       alive = false;
+      unstick();
+      window.removeEventListener('campfire:chat-changed', onChanged);
       stop();
       clearInterval(redraw);
     },

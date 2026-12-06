@@ -11,10 +11,10 @@ import { icon } from '../lib/icons.js';
 import { screen, primary, secondary, textButton, notice, openSheet, toast, focusSoon } from '../lib/ui.js';
 import { cleanName, nameProblem, groupNameProblem, GROUP_ROLE, GROUP_NAME_MAX } from '../lib/chat.js';
 import { displayText, BODY_MAX_CHARS, groupTo } from '../lib/chat_proto.js';
-import { tapFeedback } from '../lib/haptics.js';
+import { haptic, tapFeedback } from '../lib/haptics.js';
 import { t, dateLocale } from '../lib/i18n.js';
 import { chatOf, why, at, avatar, poller, dayLabel, TICKS, TICK_WORDS, GROUP_MS } from './messages.js';
-import { richParts, richKey, messageMenu, onHold, replyBar, attachButton, voiceButton, formatText, swipeToReply, composerKeys, commandHints, looksLikeTip, doubleTapReact, jumpTo, parseTip, startTip } from './chat_rich_ui.js';
+import { richParts, richKey, messageMenu, onHold, replyBar, attachButton, voiceButton, formatText, swipeToReply, composerKeys, commandHints, looksLikeTip, stickToNewest, doubleTapReact, jumpTo, parseTip, startTip } from './chat_rich_ui.js';
 
 // A new group's room: every message goes to each member's address, so a large group makes each message slow
 // to send. The contract allows 500; a group can be enlarged later by its admins.
@@ -255,7 +255,7 @@ export function groupThread(app, params = {}) {
 
   function bubble(m, pos, msgs = []) {
     const time = new Date(m.ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
-    const rich = richParts(chat, key, m, msgs, { nameOf: (pk) => (nameOf(pk) ? at(nameOf(pk)) : ''), refresh: () => ((lastKeys = ''), render()) });
+    const rich = richParts(chat, key, m, msgs, { app, nameOf: (pk) => (nameOf(pk) ? at(nameOf(pk)) : ''), refresh: () => ((lastKeys = ''), render()) });
     const failed = m.dir === 'out' && m.state === 'failed' && !m.imported;
     const fromFile = m.imported ? h('span', { class: 'from-file', title: t('Brought in from a file'), 'aria-label': t('Brought in from a file'), 'data-testid': 'chat-imported' }, icon('file')) : null;
     // In a group there are no delivery ticks (a note from every member would tell everyone when each reads).
@@ -326,6 +326,7 @@ export function groupThread(app, params = {}) {
     try {
       await p;
     } catch (e) {
+      haptic('error'); // not sent: felt, as the bubble's "Not sent. Try again" shows
       if (e && e.code !== 'sendFailed') toast(why(e));
     }
     render();
@@ -425,11 +426,17 @@ export function groupThread(app, params = {}) {
   });
   const reload = setInterval(() => alive && load(), 30000);
   render().then(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const unstick = stickToNewest(el);
+  // a tip sent from this chat (review.js) tells it once its card is kept: drawn now, not on the next look
+  const onChanged = (e) => alive && e.detail && e.detail.conv === key && render();
+  window.addEventListener('campfire:chat-changed', onChanged);
   load(true);
   return {
     el,
     destroy() {
       alive = false;
+      unstick();
+      window.removeEventListener('campfire:chat-changed', onChanged);
       stop();
       clearInterval(reload);
     },

@@ -9,13 +9,13 @@ import { icon } from '../lib/icons.js';
 import { notice, openSheet, toast, hideToast, primary, textButton, copyText } from '../lib/ui.js';
 import { formatAmount } from '../lib/amount.js';
 import { wallet, txStatusText } from '../lib/wallet.js';
-import { displayText, newMsgId } from '../lib/chat_proto.js';
+import { displayText, newMsgId, groupTo } from '../lib/chat_proto.js';
 import { IMAGE_MIMES, AUDIO_MIMES, POLL_OPTIONS_MAX, POLL_OPTION_MAX, POLL_TEXT_MAX, IMAGE_MAX_PIXELS, plainText, cleanEmoji, imageSize } from '../lib/chat_content.js';
 import { fitPhoto, packFile, recordVoice, PHOTO_TARGET, VOICE_MAX_SECONDS } from '../lib/chat_media.js';
 import { deliverExport } from '../lib/export.js';
 import { formatFileSize } from '../lib/wallet_file.js';
 import { t } from '../lib/i18n.js';
-import { haptic, tapFeedback } from '../lib/haptics.js';
+import { haptic, tapFeedback, armTick, isIos } from '../lib/haptics.js';
 
 /** A button that is felt when tapped (a buzz on Android, a tick on an iPhone): see tapFeedback. */
 const fbButton = (props, ...children) => tapFeedback(h('button', props, ...children));
@@ -203,7 +203,7 @@ function quote(chat, conv, m, msgs, nameOf) {
 }
 
 /** The attachment part of a bubble: photo, voice, file card, poll or BEAM sent. */
-function attachment(chat, conv, m, refresh, nameOf) {
+function attachment(chat, conv, m, refresh, nameOf, app = null) {
   if (m.tip) {
     // The wallet's own name for the asset, and always its id: a token's ticker can be anyone's.
     const aid = m.tip.aid || 0;
@@ -211,8 +211,31 @@ function attachment(chat, conv, m, refresh, nameOf) {
     if (m.dir === 'out') {
       // Mine: what the payment is doing now, read from the wallet (a payment can still fail or be cancelled).
       const s = h('span', { class: 's', text: t('Sent from your wallet') });
-      if (m.tip.txId) wallet.txStatus(m.tip.txId).then((tx) => tx && (s.textContent = txStatusText(tx)), () => {});
-      return h('div', { class: 'tip', 'data-testid': 'chat-tip' }, icon('send'), h('strong', { text: amount }), s);
+      // followed while the card is on screen, until the payment is final (completed, cancelled or failed)
+      let unknown = 0; // a payment this wallet does not know (a chat brought in from a file): asked a few times only
+      const follow = () =>
+        wallet.txStatus(m.tip.txId).then(
+          (tx) => {
+            if (tx) s.textContent = txStatusText(tx);
+            else unknown++;
+            if (s.isConnected && unknown < 3 && !(tx && [2, 3, 4].includes(Number(tx.status)))) setTimeout(follow, 5000);
+          },
+          () => s.isConnected && setTimeout(follow, 15000),
+        );
+      if (m.tip.txId) {
+        wallet.txStatus(m.tip.txId).then((tx) => tx && (s.textContent = txStatusText(tx)), () => {});
+        setTimeout(follow, 5000);
+      }
+      if (!m.tip.txId || !app) return h('div', { class: 'tip', 'data-testid': 'chat-tip' }, icon('send'), h('strong', { text: amount }), s);
+      // a tap opens the payment itself: its status, the 12-hour wait and Cancel while the other side has not accepted
+      const open = async () => {
+        const tx = await wallet.txStatus(m.tip.txId).catch(() => null);
+        // the payment's own figures where the wallet has them (a chat message is only its sender's word)
+        const value = tx && tx.value != null && /^[0-9]+$/.test(String(tx.value)) ? BigInt(tx.value) : BigInt(m.tip.amount);
+        const asset = tx && tx.asset_id != null && Number.isSafeInteger(Number(tx.asset_id)) ? Number(tx.asset_id) : aid;
+        app.go('txStatus', { txId: m.tip.txId, amount: value, assetId: asset, fee: tx && tx.fee != null ? BigInt(tx.fee) : 0n, address: (tx && tx.receiver) || '' });
+      };
+      return fbRow({ class: 'tip tip-open', type: 'button', 'data-testid': 'chat-tip', 'aria-label': t('{amount}: open the payment', { amount }), onclick: open }, icon('send'), h('strong', { text: amount }), s, icon('chevron'));
     }
     // Someone else's word only: a chat message cannot show that money moved. Only Activity can.
     const forMe = m.tipForMe === true;
@@ -317,8 +340,8 @@ function reactionsRow(chat, conv, m, refresh) {
 }
 
 /** Everything a message carries beyond its text, in bubble order: [quote, attachment, reactions]. */
-export function richParts(chat, conv, m, msgs, { nameOf = () => null, refresh = () => {} } = {}) {
-  const media = attachment(chat, conv, m, refresh, nameOf);
+export function richParts(chat, conv, m, msgs, { nameOf = () => null, refresh = () => {}, app = null } = {}) {
+  const media = attachment(chat, conv, m, refresh, nameOf, app);
   const progress = progressOf(conv, m);
   return { quote: m.re ? quote(chat, conv, m, msgs, nameOf) : null, media: progress ? h('div', { class: 'sending-media' }, media, progress) : media, reacts: reactionsRow(chat, conv, m, refresh) };
 }
@@ -357,7 +380,7 @@ export function messageMenu(chat, conv, m, { onReply, refresh, app = null }) {
       'div',
       { class: 'card list chat-menu' },
       fbRow({ class: 'row', type: 'button', 'data-testid': 'chat-reply', onclick: () => (close(), onReply(m)) }, icon('reply'), h('span', { class: 'main', text: t('Reply') })),
-      m.body ? fbRow({ class: 'row', type: 'button', 'data-testid': 'chat-copy', onclick: () => (close(), copyText(m.body, t('Copied'))) }, icon('copy'), h('span', { class: 'main', text: t('Copy text') })) : null,
+      m.body ? h('button', { class: 'row', type: 'button', 'data-testid': 'chat-copy', onclick: () => (close(), copyText(m.body, t('Copied'))) }, icon('copy'), h('span', { class: 'main', text: t('Copy text') })) : null,
       fbRow({ class: 'row danger', type: 'button', 'data-testid': 'chat-delete-msg', onclick: async () => {
         close();
         await chat.deleteMessage(conv, m.id, m.dir, m.from).catch((x) => toast(x.message));
@@ -382,6 +405,7 @@ export function onHold(el, fn) {
     timer = pressTimer = null;
     el.classList.remove('pressing');
   };
+  let lift = null; // iPhone: the switch the finger's lift lands on, over the menu just opened
   const open = () => {
     settle();
     held = true;
@@ -389,6 +413,9 @@ export function onHold(el, fn) {
     window.getSelection()?.removeAllRanges();
     haptic('medium');
     fn();
+    // an iPhone ticks when the finger lifts, onto a switch at that point (above the menu, which stays open)
+    // (it waits as long as the finger stays down: touchend takes it away 400 ms after the lift)
+    if (from && isIos()) lift = armTick(from.x, from.y, 30000);
   };
   // A right click (a mouse), or the browser's own long press on Android: one menu, never two.
   el.addEventListener('contextmenu', (e) => {
@@ -416,14 +443,23 @@ export function onHold(el, fn) {
   el.addEventListener('touchend', (e) => {
     settle();
     from = null;
-    // the finger leaving after a long press: no tap, no selection, no system menu
-    // and the next click (a mouse, a key, a screen reader) is a click again, not the end of this press
-    if (held && e.cancelable) e.preventDefault();
+    // the finger leaving after a long press: no tap, no selection, no system menu (on an iPhone its tap goes to
+    // the switch under it, for the tick); and the next click (a mouse, a key, a screen reader) is a click again,
+    // not the end of this press
+    // the lift's tap goes to the switch only while the switch is really there; otherwise it is cancelled, so it
+    // can never land on a row of the menu that opened under the finger
+    if (held && !(lift && lift.isUp()) && e.cancelable) e.preventDefault();
+    // the lift's tap comes at once; the switch never waits over the menu for a later one
+    const l = lift;
+    lift = null;
+    if (l) setTimeout(l, 400);
     if (held) setTimeout(() => (held = false), 400);
   });
   el.addEventListener('touchcancel', () => {
     settle();
     from = null;
+    if (lift) lift();
+    lift = null;
     if (held) setTimeout(() => (held = false), 400);
   }, { passive: true });
   // The tap a finger makes when it lets go after a long press is not a tap: swallowed.
@@ -439,7 +475,7 @@ export function onHold(el, fn) {
 export function replyBar(m, nameOf, onCancel) {
   if (!m) return null;
   const who = m.dir === 'out' ? t('You') : nameOf(m.from) || '';
-  return h('div', { class: 'reply-bar', 'data-testid': 'chat-reply-bar', 'data-hue': m.dir === 'out' ? 'me' : hueOf(who.replace(/^@/, '')) }, icon('reply'), h('div', { class: 'main' }, h('strong', { text: t('Reply to {who}', { who }) }), h('span', { text: oneLine(m).slice(0, 80) })), h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Cancel'), onclick: onCancel }, icon('close')));
+  return h('div', { class: 'reply-bar', 'data-testid': 'chat-reply-bar', 'data-hue': m.dir === 'out' ? 'me' : hueOf(who.replace(/^@/, '')) }, icon('reply'), h('div', { class: 'main' }, h('strong', { text: t('Reply to {who}', { who }) }), h('span', { text: oneLine(m).slice(0, 80) })), fbButton({ class: 'icon-btn', type: 'button', 'aria-label': t('Cancel'), onclick: onCancel }, icon('close')));
 }
 
 /** Sends a picked photo or file, fitted to the conversation's budget first; progress in a toast. */
@@ -597,13 +633,14 @@ export function voiceButton(chat, conv, { getReply, clearReply, refresh, slot })
       if (s >= VOICE_MAX_SECONDS) {
         stopped = rec.stop();
         bar.classList.add('stopped');
+        haptic('medium'); // the recording stopped by itself: felt, not only seen
         clock.textContent = t('{time}: the most a voice message can be. Send it?', { time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` });
       }
     }, 500);
     const onHide = () => document.hidden && finish(false);
     document.addEventListener('visibilitychange', onHide);
     recording = { cancel: () => finish(false) };
-    const bar = h('div', { class: 'chat-recording', 'data-testid': 'chat-recording' }, h('span', { class: 'rec-dot' }), clock, h('button', { class: 'btn btn-text', type: 'button', onclick: () => finish(false) }, t('Cancel')), fbButton({ class: 'chat-send', type: 'button', 'aria-label': t('Send'), 'data-testid': 'chat-rec-send', onclick: () => finish(true) }, icon('plane')));
+    const bar = h('div', { class: 'chat-recording', 'data-testid': 'chat-recording' }, h('span', { class: 'rec-dot' }), clock, fbButton({ class: 'btn btn-text', type: 'button', onclick: () => finish(false) }, t('Cancel')), fbButton({ class: 'chat-send', type: 'button', 'aria-label': t('Send'), 'data-testid': 'chat-rec-send', onclick: () => finish(true) }, icon('plane')));
     const before = [...slot.childNodes];
     put(slot, bar);
     let ended = false;
@@ -690,6 +727,7 @@ function spoiler(children) {
     e.preventDefault();
     e.stopPropagation();
     s.classList.add('shown');
+    haptic('select');
     s.removeAttribute('role');
     s.removeAttribute('aria-label');
   };
@@ -1039,13 +1077,17 @@ export function doubleTapReact(el, chat, conv, m, refresh, app = null) {
   let last = null; // the tap before: where and when
   let mouseSkip = false; // the first click of a double click landed on something tappable (a spoiler it then showed)
   let busy = false;
+  let disarm = () => {};
   const fire = async (x, y) => {
     if (busy) return;
     busy = true;
+    disarm();
+    // felt the moment the double tap is made (Android; an iPhone ticked through the switch under the finger)
+    haptic('light');
     const fav = favReaction(app);
     const adding = (m.reacts || {}).me !== fav;
-    // the buzz and the burst once the reaction is kept (not for a person with no @name yet, who gets a note)
-    await reactNow(chat, conv, m, adding ? fav : '', refresh, () => (haptic('light'), adding && burst(x, y, fav)));
+    // the burst once the reaction is kept (not for a person with no @name yet, who gets a note)
+    await reactNow(chat, conv, m, adding ? fav : '', refresh, () => adding && burst(x, y, fav));
     busy = false;
   };
   el.addEventListener('mousedown', (e) => {
@@ -1076,6 +1118,32 @@ export function doubleTapReact(el, chat, conv, m, refresh, app = null) {
       return;
     }
     last = { x: s.x, y: s.y, t: touchedAt };
+    // An iPhone feels a tap only on a native switch: one waits under the finger for the second tap, which then
+    // lands on it (a tick) and is the double tap. Put out only once this first tap's own click has gone by (that
+    // click would land on it and count as the second tap); gone after the double-tap time, or once used. No click
+    // (the page busy, or the tap swallowed), no switch: the double tap still works, without the tick.
+    disarm();
+    if (!isIos()) return;
+    const at = { x: s.x, y: s.y, t: touchedAt };
+    let armed = false;
+    const arm = () => {
+      if (armed || last === null || last.t !== at.t) return;
+      armed = true;
+      const left = TAP_MS - (Date.now() - at.t);
+      if (left < 60) return;
+      disarm = armTick(at.x, at.y, left, (e) => {
+        last = null;
+        lastTouchAt = Date.now();
+        // what the tap would have hit without the switch: the message's own text, a double tap; anything else
+        // (a reaction, a link, the next message), that, as if the switch had not been there
+        const under = document.elementFromPoint(e.clientX, e.clientY);
+        if (under && el.contains(under) && !under.closest(NOT_FOR_REACTING)) fire(at.x, at.y);
+        // (a click that bubbles: an icon inside a button or link reaches it, as the finger's own tap would)
+        else if (under) under.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: e.clientX, clientY: e.clientY }));
+      });
+    };
+    // (no timed fallback: a click arriving late would land on the switch and count as a second tap)
+    el.addEventListener('click', () => setTimeout(arm, 0), { once: true });
   });
   el.addEventListener('dblclick', (e) => {
     // Made by a finger: counted above. Kept for the whole page, as the bubble may have been drawn again since.
@@ -1087,11 +1155,57 @@ export function doubleTapReact(el, chat, conv, m, refresh, app = null) {
   });
 }
 
+let scrollIntentUntil = 0; // a scroll the app makes for the person (a quote's jump): theirs until then
+
+/**
+ * Keeps a chat at its newest messages while the person is there, as messengers do: whatever grows it a moment
+ * after it opens or after a send (a photo decoded, a notice, a card, a new message) keeps the bottom in view.
+ * Scrolled up to read older ones, it is left alone. Returns a function that stops it (the screen's destroy).
+ */
+export function stickToNewest(el) {
+  const doc = document.documentElement;
+  const atBottom = () => window.innerHeight + window.scrollY >= doc.scrollHeight - 120;
+  let stick = true; // it opens at the newest messages
+  let lastHeight = doc.scrollHeight;
+  // Only the person's own scrolling (a finger, a wheel, a key) moves the chat off its newest messages: the page
+  // growing, or the browser putting the scroll back at the top after a screen change, does not.
+  let touchedAt = 0;
+  const touched = () => (touchedAt = Date.now());
+  const openedAt = Date.now();
+  const onScroll = () => {
+    // Just after it opens, a scroll nobody made (the browser putting it back at the top after a screen change)
+    // is undone; after that every scroll counts, made with a finger, a wheel, a key, a screen reader or a tap
+    // on the iPhone's status bar.
+    const input = Date.now() - Math.max(touchedAt, scrollIntentUntil - 1000) <= 1000;
+    if (!input && Date.now() - openedAt < 1500) {
+      if (stick && !atBottom()) window.scrollTo(0, doc.scrollHeight);
+      return;
+    }
+    stick = atBottom();
+  };
+  for (const ev of ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'keydown']) window.addEventListener(ev, touched, { passive: true });
+  const follow = () => {
+    const grew = doc.scrollHeight !== lastHeight;
+    lastHeight = doc.scrollHeight;
+    if (grew && stick) window.scrollTo(0, doc.scrollHeight);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(follow) : null;
+  if (ro) ro.observe(el);
+  return () => {
+    window.removeEventListener('scroll', onScroll);
+    for (const ev of ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'keydown']) window.removeEventListener(ev, touched);
+    if (ro) ro.disconnect();
+  };
+}
+
 /** Tapping a quote goes to the message it quotes, and lights it up for a moment. */
 export function jumpTo(list, m, quoteEl = null) {
   // Only to the very message the quote shows (its sender and id): never to another one sharing the id.
   const el = quoteEl && quoteEl.dataset.found === '1' ? list.querySelector(`[data-msg-id="${m.rf}:${m.re}"]`) : null;
-  if (!el) return toast(t('That message is not here any more.'));
+  if (!el) return haptic('error'), toast(t('That message is not here any more.'));
+  haptic('select');
+  scrollIntentUntil = Date.now() + 2000; // the person asked for this scroll: the chat does not pull back down
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   el.classList.add('flash');
   setTimeout(() => el.classList.remove('flash'), 1400);
@@ -1128,8 +1242,15 @@ export function parseTip(text) {
  * Nothing is paid here; the chat shows "BEAM sent" only after the payment was approved and started (review.js).
  */
 export function startTip(app, conv, person, amount, aid = 0, re = null) {
+  // Only from the chat it belongs to, still open: a person who left it while the name was looked up is not
+  // taken to Send, nor brought back to another chat afterwards.
+  const p0 = app.params || {};
+  const here = (app.currentName === 'chatThread' && p0.pk === conv) || (app.currentName === 'groupThread' && p0.gid != null && groupTo(p0.gid) === conv);
+  if (!here) return;
   const addr = String(person.addr).replace(/^0+(?=.)/, '');
   app.sendDraft = { address: addr, amount, assetId: aid, note: '' };
-  app.chatTip = { conv, addr, aid, to: person.pk, ...(re ? { re } : {}) };
+  // back: the chat this began in (a person's or a group's), where the wallet returns once the payment has gone
+  const back = { name: app.currentName, params: { ...p0 } };
+  app.chatTip = { conv, addr, aid, to: person.pk, ...(re ? { re } : {}), back };
   app.go('send');
 }
