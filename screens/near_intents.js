@@ -19,6 +19,7 @@
  *   - "It doesn't work" -> every refusal says what happened, that nothing was sent, and the one thing
  *     that fixes it.
  */
+import { finishUpdate } from '../lib/update.js';
 import { h, put, shorten } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { screen, primary, notice, openSheet } from '../lib/ui.js';
@@ -302,7 +303,7 @@ export default function nearIntents(app, params = {}) {
   }
 
   function updateNotice() {
-    const n = notice('warn', h('strong', { text: `${t('Finish the update first.')} ` }), t('Until it is finished this version cannot reach NEAR Intents. Nothing was sent.'), h('div', { class: 'btn-row prompt-actions' }, h('button', { class: 'btn btn-primary btn-small', 'data-testid': 'ni-update-finish', onclick: () => location.reload() }, t('Finish now'))));
+    const n = notice('warn', h('strong', { text: `${t('Finish the update first.')} ` }), t('Until it is finished this version cannot reach NEAR Intents. Nothing was sent.'), h('div', { class: 'btn-row prompt-actions' }, h('button', { class: 'btn btn-primary btn-small', 'data-testid': 'ni-update-finish', onclick: () => finishUpdate() }, t('Finish now'))));
     n.dataset.testid = 'ni-update';
     return n;
   }

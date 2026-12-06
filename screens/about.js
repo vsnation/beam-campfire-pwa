@@ -81,7 +81,9 @@ export default function about(app) {
       const st = await app.updates.status();
       const added = app.updates.addedSource();
       // A loader from before the copies (no api in its answer) asks only this app's address.
-      const copies = st.api >= 2 ? [...(st.sources || []).filter((x) => x.kind !== 'own').map((x) => x.host), ...(added ? [new URL(added).host] : [])] : [];
+      // With the public copies turned off (Settings), only the added address is asked besides this one.
+      const only = app.updates.onlyChosen();
+      const copies = st.api >= 2 ? [...(st.sources || []).filter((x) => x.kind !== 'own' && !(only && x.kind === 'builtin')).map((x) => x.host), ...(added ? [new URL(added).host] : [])] : [];
       put(sw,
         kv(t('Installed release'), installedText(st), 'about-release'),
         stagedKv(st),

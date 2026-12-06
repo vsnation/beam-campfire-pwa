@@ -93,6 +93,27 @@ export default function settings(app) {
     return added ? t('Also asks {host}', { host: new URL(added).host }) : t("If this app's address is gone");
   };
   const otherRow = row('globe', t('Update from another address'), otherSub(), () => openOtherAddress(app, { onDone: setUpdSub }), { 'data-testid': 'update-other-row' });
+  // The public copies of the release (GitHub, jsDelivr): asked on every check unless turned off here.
+  // Off, a check asks only this app's address and the added one. Shown only where the running loader can
+  // leave them out (an older one always asks them).
+  const onlySw = h('input', { type: 'checkbox', class: 'switch', role: 'switch', 'aria-label': t('Also ask the public copies'), 'data-testid': 'update-public-switch', checked: !app.updates.onlyChosen() });
+  onlySw.addEventListener('change', () => {
+    app.updates.setOnlyChosen(!onlySw.checked);
+    // What was kept, not what was tapped: a device that refuses to store it keeps asking the copies, and says so.
+    onlySw.checked = !app.updates.onlyChosen();
+    toast(onlySw.checked ? t('Checks also ask GitHub and jsDelivr.') : t("Checks ask only this app's address and the one you added."));
+  });
+  const publicRow = h(
+    'label',
+    { class: 'row', 'data-testid': 'update-public-row' },
+    h('span', { class: 'ico' }, icon('shield')),
+    h('span', { class: 'main' }, h('div', { class: 't', text: t('Also ask the public copies') }), h('div', { class: 's wrap', text: t("GitHub and jsDelivr, when you check for updates. They see your IP. Off: only this app's address and the one you added.") })),
+    onlySw,
+  );
+  publicRow.hidden = true;
+  app.updates.canOnlyChosen().then((ok) => {
+    if (ok || app.updates.onlyChosen()) publicRow.hidden = false;
+  });
   function setUpdSub() {
     const sub = updRow.querySelector('.s');
     if (sub) sub.textContent = lastCheckText(app.updates.lastCheck);
@@ -159,6 +180,7 @@ export default function settings(app) {
       row('refresh', t('Rescan'), t('If your balance looks wrong'), () => app.go('fastStart', { rescan: true }), { 'data-testid': 'rescan-row' }),
       updRow,
       otherRow,
+      publicRow,
       row('info', t('About'), null, () => app.go('about'), { 'data-testid': 'about' }),
       row('trash', t('Delete wallet from this device'), null, () => app.go('deleteWallet'), { 'data-testid': 'delete-wallet' }),
     ),

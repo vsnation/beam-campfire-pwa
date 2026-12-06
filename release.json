@@ -1,15 +1,15 @@
 {
  "app": "beam-campfire-pwa",
- "version": "0.2.31",
- "created": "2026-12-06T10:34:03.189Z",
- "manifest_sha256": "011c1906a138968f1a757b60865f3c8ec1623b4c5f8c7a69da3d05350b7df78a",
- "file_count": 394,
+ "version": "0.2.32",
+ "created": "2026-12-06T12:31:00.259Z",
+ "manifest_sha256": "31bbc90607d5384eba6262ab0d0443faafea8f1a1a08d825413b897d5c58918d",
+ "file_count": 397,
  "engine": {
   "wasm-client.js": "003ee399db55d5b6dd49ef5a4ef098f2765d956addbf9796bbf0d51c2898e6f0",
   "wasm-client.wasm": "d6ff0ba84c23a6cdb7fdbfd3a57596cd948af276ad0df3f894b5238b8846b67d",
   "wasm-client.worker.js": "eff6668e83689221c3515bd0b29bf9db9a1c8067a73213be4abe142f396a4e0e"
  },
- "loader": "sw-326bcf8b7741ceec.js",
+ "loader": "sw-b91557b79428242d.js",
  "loader_compat": "4b8b7786ea85973ad7ba72304dfb401bb301c5bc6c8a5bfaa340dacf8c7f4f63",
  "update_sources": [
   "https://raw.githubusercontent.com/vsnation/beam-campfire-pwa/main/",

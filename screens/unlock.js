@@ -29,6 +29,43 @@ import { notSavedNote } from '../lib/auth_ui.js';
 import { walletNode } from '../lib/nodes.js';
 import { t, tn } from '../lib/i18n.js';
 import { logoMark } from '../lib/logo.js';
+import { sealResume } from '../lib/session_resume.js';
+
+/**
+ * Opens the wallet whose database password `dbPass` is (from the password, a passkey, or a reload's resume):
+ * the engine started, then where the person goes next. Throws, with the wallet left closed, if it can not open.
+ */
+export async function enterWallet(app, dbPass, next = null) {
+  app.dbPass = dbPass;
+  rememberOpened(app);
+  if (!app.record.setupDone) return app.go('fastStart', { first: true });
+  try {
+    // Kept running behind the lock for a payment under way: carry on with it.
+    if (!wallet.unlockedAgain(dbPass)) {
+      if (wallet.session) await wallet.stop();
+      await wallet.start({ dbPass, node: walletNode(app.prefs), bodyRequests: scanEnabled(app) });
+    }
+  } catch (e) {
+    app.dbPass = null;
+    await wallet.stop().catch(() => {});
+    throw e;
+  }
+  // A reload of this tab opens it again, within the auto-lock time (lib/session_resume.js).
+  // Only while it is still open with this password: a lock or a hand-over meanwhile wins, and an engine that
+  // finished starting after a lock is stopped again.
+  if (app.dbPass !== dbPass) {
+    if (!app.dbPass && !wallet.paymentUnderWay()) await wallet.stop().catch(() => {});
+    return;
+  }
+  await sealResume(app.record.id, dbPass, { still: () => app.dbPass === dbPass }).catch(() => {});
+  // Moves through the bridge are followed again from where they were (only when there are any).
+  resumeBridgeIfAny(app);
+  // An imported wallet's airdrop codes kept under the old, fast key derivation: sealed again now.
+  resealAirdropCodes(app);
+  const go = next || app.afterUnlock;
+  app.afterUnlock = null;
+  app.go(go ? go.name : 'home', go ? go.params : {});
+}
 
 export default function unlock(app, params = {}) {
   if (!app.record) {
@@ -60,27 +97,11 @@ export default function unlock(app, params = {}) {
 
   let busy = false;
   async function opened(dbPass) {
-    app.dbPass = dbPass;
     pw.value = '';
-    rememberOpened(app);
-    if (!app.record.setupDone) return app.go('fastStart', { first: true });
-    put(msg, notice('info', t('Opening your wallet…')));
+    if (app.record.setupDone) put(msg, notice('info', t('Opening your wallet…')));
     try {
-      // Kept running behind the lock for a payment under way: carry on with it.
-      if (!wallet.unlockedAgain(dbPass)) {
-        if (wallet.session) await wallet.stop();
-        await wallet.start({ dbPass, node: walletNode(app.prefs), bodyRequests: scanEnabled(app) });
-      }
-      // Moves through the bridge are followed again from where they were (only when there are any).
-      resumeBridgeIfAny(app);
-      // An imported wallet's airdrop codes kept under the old, fast key derivation: sealed again now.
-      resealAirdropCodes(app);
-      const next = app.afterUnlock;
-      app.afterUnlock = null;
-      app.go(next ? next.name : 'home', next ? next.params : {});
+      await enterWallet(app, dbPass);
     } catch (e) {
-      app.dbPass = null;
-      await wallet.stop().catch(() => {});
       busy = false;
       put(msg, notice('error', t('The wallet did not open: {reason}', { reason: e.message })));
     }

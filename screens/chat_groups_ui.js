@@ -6,6 +6,7 @@
 // sent to every member's address over SBBS, and a receiver believes it only from a current member.
 // Actions are offered only to whom the contract allows them (a role above the other person's), so nobody pays a
 // fee for a call the contract would refuse.
+import { refreshUnread } from '../lib/chat_news.js';
 import { h, put } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { screen, primary, secondary, textButton, notice, openSheet, toast, focusSoon } from '../lib/ui.js';
@@ -249,7 +250,7 @@ export function groupThread(app, params = {}) {
       if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
     });
     while (list.children.length > els.length) list.lastChild.remove();
-    chat.markRead(key).catch(() => {});
+    chat.markRead(key).then(refreshUnread, () => {});
     if (nearBottom) window.scrollTo(0, document.documentElement.scrollHeight);
   }
 

@@ -15,6 +15,7 @@
  *     thing that fixes it.
  *   - "I wanted WBEAM" -> one link at the bottom.
  */
+import { finishUpdate } from '../lib/update.js';
 import { h, put } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { screen, primary, notice, openSheet, assetBadge } from '../lib/ui.js';
@@ -265,7 +266,7 @@ export default function buyBeamScreen(app, params = {}) {
           )
         : null,
       assetsFailed && loaderBehind()
-        ? notice('warn', h('strong', { text: `${t('Finish the update first.')} ` }), t('Until it is finished this version cannot reach buybeam.my. Nothing was sent.'), h('div', { class: 'btn-row prompt-actions' }, h('button', { class: 'btn btn-primary btn-small', 'data-testid': 'buy-update-finish', onclick: () => location.reload() }, t('Finish now'))))
+        ? notice('warn', h('strong', { text: `${t('Finish the update first.')} ` }), t('Until it is finished this version cannot reach buybeam.my. Nothing was sent.'), h('div', { class: 'btn-row prompt-actions' }, h('button', { class: 'btn btn-primary btn-small', 'data-testid': 'buy-update-finish', onclick: () => finishUpdate() }, t('Finish now'))))
         : assetsFailed
           ? notice('error', h('strong', { text: `${t("Couldn't reach buybeam.my.")} ` }), t('This is not something you did. Nothing was sent.'), h('div', { class: 'hint', 'data-testid': 'buy-assets-why', text: whyUnreachable(assetsError) }), h('div', { class: 'btn-row prompt-actions' }, h('button', { class: 'btn btn-secondary btn-small', 'data-testid': 'buy-assets-retry', onclick: () => ((assetsFailed = false), render(), load(true)) }, t('Try again'))))
           : null,

@@ -285,6 +285,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; height: 100%; }
+/* No pull down to refresh: a reload is never one swipe too far up a chat (the browser reads it from html). */
+html { overscroll-behavior-y: none; }
 body {
   /* A band of --bg-top fading into the page, as BEAM's wallets draw theirs (Campfire's is its own --bg). */
   background: linear-gradient(var(--bg-top), var(--bg) 230px) no-repeat, var(--bg);
@@ -1542,3 +1544,22 @@ details.more.card { padding: 12px 16px; }
 /* The swipe-to-reply arrow waits just outside each bubble: the thread clips it (clip, not hidden: no scroll box,
    so the pinned header still sticks), or bubbles on the right would make the page wider than the phone. */
 .chat-thread { overflow-x: clip; }
+
+/* New messages (screens/chat_news_ui.js): the red count on Home's Chats tile, and the card at the top. */
+.more-entry .ico { position: relative; }
+.count-badge { position: absolute; top: -6px; right: -12px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e0242a; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--surface); font-variant-numeric: tabular-nums; }
+.count-badge[hidden] { display: none; }
+.news-card { --news-dy: 0px; position: fixed; z-index: 45; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); width: min(calc(100% - 16px), 480px); display: flex; align-items: stretch; border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--border); transform: translate(-50%, var(--news-dy)); animation: news-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.15); touch-action: pan-x; }
+.news-card.leaving { animation: news-out 0.2s ease-in forwards; }
+.news-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 4px 10px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.news-avatar { flex: none; width: 36px; height: 36px; font-size: 16px; }
+span.news-avatar:not(.avatar) { border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--secondary); color: var(--on-secondary); }
+.news-avatar svg { width: 18px; height: 18px; }
+.news-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.news-title { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.news-text { font-size: 13px; color: var(--text-2, var(--muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.news-close { flex: none; width: 40px; border: 0; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.news-close svg { width: 16px; height: 16px; }
+@keyframes news-in { from { opacity: 0; transform: translate(-50%, -24px); } to { opacity: 1; transform: translate(-50%, var(--news-dy)); } }
+@keyframes news-out { to { opacity: 0; transform: translate(-50%, -24px); } }
+@media (prefers-reduced-motion: reduce) { .news-card, .news-card.leaving { animation-duration: 0.01s; } }

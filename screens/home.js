@@ -34,8 +34,10 @@ import { screen, notice, primary, secondary } from '../lib/ui.js';
 import { formatAmount } from '../lib/amount.js';
 import { wallet, txStatusText, isPendingTx, isContractTx, contractMoves, contractLabel, contractStatusText, shownAppName } from '../lib/wallet.js';
 import { needsBackupPrompt } from '../lib/session.js';
-import { copyHost } from '../lib/update.js';
+import { copyHost, finishUpdate } from '../lib/update.js';
 import { applyUpdate } from '../lib/update_ui.js';
+import { news } from '../lib/chat_news.js';
+import { countBadge, unreadLabel } from './chat_news_ui.js';
 import { chainSwitch } from './eth_screens.js';
 import { openBuyChooser } from './buy_screens.js';
 import { loaderBehind } from '../lib/loader.js';
@@ -262,7 +264,7 @@ export default function home(app) {
             { class: 'grow' },
             h('strong', { text: `${t('One step left to finish the update.')} ` }),
             t('Until then Buy, Ethereum and dApps cannot connect. You unlock again after it.'),
-            h('div', { class: 'btn-row prompt-actions' }, h('button', { class: 'btn btn-primary btn-small', 'data-testid': 'update-finish', onclick: () => location.reload() }, t('Finish now'))),
+            h('div', { class: 'btn-row prompt-actions' }, h('button', { class: 'btn btn-primary btn-small', 'data-testid': 'update-finish', onclick: () => finishUpdate() }, t('Finish now'))),
           ),
         ),
       );
@@ -286,6 +288,11 @@ export default function home(app) {
   // Home scrolls no further than before. Each is one tap away.
   const tile = (testid, ico, text, to, label = null) =>
     h('button', { class: 'tile', type: 'button', onclick: () => app.go(to), 'data-testid': testid, 'aria-label': label }, h('span', { class: 'ico' }, icon(ico)), h('span', { class: 't', text }));
+  // Chats carries the red count of messages waiting unread (screens/chat_news_ui.js), gone at none.
+  const unread = countBadge('chats-unread');
+  const chatsTile = tile('messages', 'chat', t('Chats'), 'messages', unreadLabel(t('Messages'), news.total));
+  chatsTile.querySelector('.ico').appendChild(unread.el);
+  const offUnread = news.onChange((n) => chatsTile.setAttribute('aria-label', unreadLabel(t('Messages'), n)));
   const moreRow = h(
     'div',
     { class: 'card more-entry' },
@@ -294,7 +301,7 @@ export default function home(app) {
     tile('airdrop', 'gift', t('Airdrop'), 'airdrop', t('Airdrop codes')),
     // "Chats" on the tile (a short word in every language: "Messages" was cut on a 360 px phone in English, at
     // 375 in German, Russian, Portuguese); the screen it opens is called Messages, and so is the tile to a reader.
-    tile('messages', 'chat', t('Chats'), 'messages', t('Messages')),
+    chatsTile,
     h('button', { class: 'tile', type: 'button', onclick: () => openTokensMenu(app), 'data-testid': 'tokens-entry', 'aria-label': t('Tokens: create your own, mint more, burn') }, h('span', { class: 'ico' }, icon('coins')), h('span', { class: 't', text: t('Tokens') })),
   );
 
@@ -371,6 +378,8 @@ export default function home(app) {
       offU();
       namesLine.destroy();
       offAway();
+      unread.off();
+      offUnread();
       clearTimeout(bannerLater);
       if (navigator.serviceWorker) navigator.serviceWorker.removeEventListener('controllerchange', onController);
     },

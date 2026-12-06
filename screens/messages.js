@@ -25,6 +25,7 @@ import { chatFor, forgetChat, cleanName, nameProblem, ChatError, NAME_MAX } from
 import { chatVaultFor } from '../lib/chat_vault.js';
 import { displayText, BODY_MAX_CHARS } from '../lib/chat_proto.js';
 import { haptic, tapFeedback } from '../lib/haptics.js';
+import { noteArrived, refreshUnread } from '../lib/chat_news.js';
 import { t, tk, dateLocale } from '../lib/i18n.js';
 import { exportChatsSheet, pickChatsFile } from './chat_backup_ui.js';
 import { groupAvatar, groupName, inviteRow, hiddenInvites, createGroupSheet, findGroupsSheet } from './chat_groups_ui.js';
@@ -85,7 +86,10 @@ export function poller(app, alive, onNew) {
       let reads = 0;
       do {
         r = await chat.receive();
-        if (r.added.length) onNew(r.added);
+        if (r.added.length) {
+          onNew(r.added);
+          noteArrived(r.added); // counted, and announced when it is another chat (screens/chat_news_ui.js)
+        }
       } while (r.more && !stopped && ++reads < 50);
     } catch {
       /* tried again shortly */
@@ -556,7 +560,7 @@ export function chatThread(app, params = {}) {
       if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
     });
     while (list.children.length > els.length) list.lastChild.remove();
-    chat.markRead(pk).catch(() => {});
+    chat.markRead(pk).then(refreshUnread, () => {});
     if (nearBottom) scrollDown();
   }
 
