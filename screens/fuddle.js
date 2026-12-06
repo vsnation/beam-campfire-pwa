@@ -236,7 +236,7 @@ export function fuddleHome(app) {
         h('div', { class: 't', text: t('Tournament #{tid}', { tid: tour.tid }) }),
         h('div', { class: 's', text: t('Entry {entry} · prize pool {pool}', { entry: amt(tour.asset, tour.entry), pool: amt(tour.asset, pool) }) }),
         h('div', { class: 's', text: status }),
-        entering ? h('div', { class: 's', text: t('{free} of {all} places free', { free, all: tour.maxOpen }) }) : null,
+        entering ? h('div', { class: 's', text: t('{free} of {all} places left', { free, all: tour.maxOpen }) }) : null,
         h('div', { class: 's', text: answeredBy(svc, tour) }),
       ),
       entering ? h('span', { class: cta ? 'pill strong' : 'pill', text: t('Play') }) : h('span', { class: 'chev' }, icon('chevron')),
@@ -509,7 +509,7 @@ export function fuddleTournament(app, { tid }) {
       h('div', { class: 'fuddle-next-head' }, fuddleMark(), h('div', { class: 'grow' }, h('div', { class: 'name', text: t('Tournament #{tid}', { tid: tour.tid }) }), h('div', { class: 'small', text: answeredBy(svc, tour) }))),
       kv(tour.phase === 'finalised' ? t('Prize pool') : t('Prize pool now'), amt(tour.asset, pool), 'fuddle-pool', tour.sponsored ? t('{amount} of it put up by the creator', { amount: amt(tour.asset, tour.sponsored) }) : null),
       open ? kv(t('Entries close'), whenText(tour.entriesCloseH, height), 'fuddle-close') : null,
-      open ? kv(t('Places free'), t('{free} of {all}', { free: Math.max(0, tour.maxOpen - tour.openGames), all: tour.maxOpen }), 'fuddle-free') : null,
+      open ? kv(t('Places left'), t('{free} of {all}', { free: Math.max(0, tour.maxOpen - tour.openGames), all: tour.maxOpen }), 'fuddle-free') : null,
     );
     const details = h(
       'div',

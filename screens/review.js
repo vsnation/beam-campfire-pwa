@@ -53,6 +53,13 @@ export default function review(app, p) {
     try {
       const txId = await wallet.send({ address: p.address, amount: p.amount, assetId: p.assetId, mode, comment: note });
       app.sendDraft = null;
+      // Started from a chat (/tip or "Send BEAM"): the chat shows it too, once the payment has gone. Only the asset
+      // and the address the chat opened Send with; the payment itself is this screen's, approved as any other.
+      const tip = app.chatTip;
+      app.chatTip = null;
+      if (tip && tip.addr === p.address && Number(p.assetId) === tip.aid) {
+        import('./messages.js').then(({ chatOf }) => chatOf(app).post(tip.conv, { tip: { amount: String(p.amount), aid: tip.aid, to: tip.to, txId }, ...(tip.re ? { re: tip.re } : {}) })).catch(() => {});
+      }
       app.go('txStatus', { txId, amount: p.amount, fee: p.fee, assetId: p.assetId, address: p.address, mustBeOnline: mode.receiverMustBeOnline }, { replace: true });
     } catch (e) {
       cta.disabled = false;
@@ -77,6 +84,7 @@ export default function review(app, p) {
       note ? h('div', { class: 'kv' }, h('span', { class: 'k', text: t('Note (only you see it)') }), h('span', { class: 'v', 'data-testid': 'review-note', text: note })) : null,
     ),
     notice('info', mode.explanation, mode.receiverMustBeOnline ? ` ${t('Keep Beam PWA open until it completes. If nobody accepts it, it is cancelled and the money stays yours.')}` : ''),
+    app.chatTip && app.chatTip.addr === p.address && Number(p.assetId) === app.chatTip.aid ? h('p', { class: 'small center', 'data-testid': 'review-chat-tip', text: t('Once it is sent, the chat you came from shows it too.') }) : null,
     msg,
   );
   return { el };

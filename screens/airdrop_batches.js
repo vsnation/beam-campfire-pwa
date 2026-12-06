@@ -234,7 +234,7 @@ export default function airdropBatches(app) {
       parts.push(el);
     }
     if (state === 'loading' && !rows.length) parts.push(h('div', { class: 'card empty' }, h('div', { class: 'spinner' }), h('p', { class: 'small', text: t('Checking your codes on the network…') })));
-    else if (state === 'error') parts.push(notice('error', `${t('Your batches could not be read: {reason} Your saved codes are safe on this device.', { reason: error.message })} `, h('button', { class: 'btn btn-text btn-small inline', type: 'button', onclick: load }, t('Try again'))));
+    else if (state === 'error') parts.push(notice('error', `${t('Your batches could not be read: {reason} Your saved codes are still on this device.', { reason: error.message })} `, h('button', { class: 'btn btn-text btn-small inline', type: 'button', onclick: load }, t('Try again'))));
     else if (!rows.length) parts.push(h('div', { class: 'card empty', 'data-testid': 'batches-empty' }, icon('share'), h('p', { text: t('No airdrop codes yet.') }), h('p', { class: 'small', text: t('Create codes to give tokens to people. Each code can be claimed once.') })));
     else {
       if (rows.some((r) => (r.kind === 'v3' && r.batch.unclaimed > 0) || (r.kind === 'old' && r.batch.unclaimedCount > 0))) parts.push(h('p', { class: 'small', text: t('Taking a batch back stops its unclaimed codes and returns their value, with any claim fees paid ahead.') }));

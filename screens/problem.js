@@ -46,7 +46,7 @@ function tripwire(app) {
     h(
       'div',
       { class: 'card' },
-      h('h3', { text: t('Your funds are safe') }),
+      h('h3', { text: t('Nothing is lost') }),
       h('p', { text: t('Your coins are on the BEAM blockchain, not in this app. Open them in BEAM Campfire desktop or another BEAM wallet:') }),
       h('ul', { class: 'steps-list' }, h('li', { text: t('with your 12 words (Restore), or') }), h('li', { text: t('with your exported wallet.db file and its password (Import wallet.db).') })),
     ),
@@ -62,7 +62,7 @@ function tripwire(app) {
 function engineStopped() {
   const el = screen(
     { title: t('The wallet stopped'), actions: [primary(t('Start it again'), () => location.reload(), { 'data-testid': 'engine-reload' })] },
-    h('div', { 'data-testid': 'engine-stopped' }, notice('warn', t('The wallet engine in this page stopped working. Your wallet and your coins are safe.'))),
+    h('div', { 'data-testid': 'engine-stopped' }, notice('warn', t('The wallet engine in this page stopped working. Nothing happened to your wallet or your coins.'))),
     h('p', { class: 'lead', text: t('Start it again, then unlock with your password. A payment that was under way carries on.') }),
   );
   return { el };

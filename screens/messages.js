@@ -26,36 +26,49 @@ import { chatVaultFor } from '../lib/chat_vault.js';
 import { displayText, BODY_MAX_CHARS } from '../lib/chat_proto.js';
 import { t, tk, dateLocale } from '../lib/i18n.js';
 import { exportChatsSheet, pickChatsFile } from './chat_backup_ui.js';
+import { groupAvatar, groupName, inviteRow, hiddenInvites, createGroupSheet, findGroupsSheet } from './chat_groups_ui.js';
+import { richParts, richKey, messageMenu, onHold, replyBar, attachButton, voiceButton, formatText, swipeToReply, composerKeys, doubleTapReact, jumpTo, parseTip, startTip, forgetMedia } from './chat_rich_ui.js';
 
 const POLL_MS = 5000;
 const QUOTE_DEBOUNCE_MS = 400;
 const TX_POLL_MS = 5000;
 
+// On lock or wallet switch: this wallet's chat service, decoded media and a tip in progress are dropped, so the
+// next wallet opened on this device starts with none of them.
+function forgetChatState(app) {
+  forgetChat();
+  forgetMedia();
+  app.chatTip = null;
+}
+
 export function chatOf(app) {
-  if (app.lockHooks && !app.lockHooks.has(forgetChat)) app.lockHooks.add(forgetChat);
+  if (app.lockHooks && !app.chatLockHook) {
+    app.chatLockHook = () => forgetChatState(app);
+    app.lockHooks.add(app.chatLockHook);
+  }
   return chatFor(wallet.session, { vault: async () => chatVaultFor(app) });
 }
 
 /** A ChatError (or any error) in words, never blaming the person. */
-function why(e) {
+export function why(e) {
   if (e && e.code === 'rejected') return t('Cancelled. Nothing was sent.');
   if (e && (e.code === 'wrong_secret' || e.code === 'malformed' || e.code === 'weak')) return t('Your messages on this device could not be opened, so they were left exactly as they are. Lock and unlock the wallet, then try again.');
   return (e && e.message) || t('Something went wrong. Try again.');
 }
 
-const at = (name) => `@${name}`;
+export const at = (name) => `@${name}`;
 const beam = (g) => `${formatAmount(g, { maxDecimals: 2, minDecimals: 2 })} BEAM`;
 const beamExact = (g) => `${formatAmount(g)} BEAM`;
 
 /** A round badge with the name's first letter, its colour fixed by the name, so a person looks the same everywhere. */
-function avatar(name, size = '') {
+export function avatar(name, size = '') {
   let hash = 0;
   for (const c of String(name || '')) hash = (hash * 31 + c.codePointAt(0)) >>> 0;
   return h('span', { class: `avatar ${size}`, 'aria-hidden': 'true', 'data-hue': String(hash % 8), text: (name || '?').slice(0, 1).toUpperCase() });
 }
 
 /** Polls for new messages while `alive()`, paused while the page is hidden; returns stop(). */
-function poller(app, alive, onNew) {
+export function poller(app, alive, onNew) {
   let timer = null;
   let stopped = false;
   const chat = chatOf(app);
@@ -150,7 +163,8 @@ export default function messages(app) {
       const texts = {
         idle: t('3 to 32 letters a-z, digits and _'),
         checking: t('Checking {name}…', { name: at(name) }),
-        free: `✓ ${t('{name} is free', { name: at(name) })}`,
+        // "available", never "free": the name is not taken, and it costs BEAM.
+        free: `✓ ${t('{name} is available', { name: at(name) })}`,
         taken: `✗ ${t('{name} is taken', { name: at(name) })}`,
         lookalike: `✗ ${t('{name} looks too much like a name that exists', { name: at(name) })}`,
         bad: t('A name is 3 to 32 letters a-z, digits and _, starting with a letter.'),
@@ -291,18 +305,26 @@ export default function messages(app) {
   async function renderList() {
     let convs;
     let where = 'ok';
+    let invites = [];
+    let groups = [];
     try {
-      [convs, where] = await Promise.all([chat.conversations(), chat.addressState().catch(() => 'ok')]);
+      [convs, where, invites, groups] = await Promise.all([chat.conversations(), chat.addressState().catch(() => 'ok'), chat.myInvites().catch(() => []), chat.myGroups().catch(() => [])]);
     } catch (e) {
       return put(body, notice('error', why(e)), secondary(t('Try again'), load));
     }
     if (!alive) return;
+    // Groups this wallet is in but has no messages from yet: listed too, so a new group is not out of sight.
+    const have = new Set(convs.map((c) => c.pk));
+    for (const g of groups) if (!have.has(`g${g.gid}`)) convs.push({ pk: `g${g.gid}`, gid: g.gid, group: true, name: g.name, lastTs: 0, lastText: '', lastDir: 'in', unread: 0 });
     // Who you are here: a slim line above the chats, not a card, so it never reads as a conversation.
     const head = h('div', { class: 'me-card', 'data-testid': 'chat-me' }, avatar(me.profile.name), h('div', { class: 'main' }, h('div', { class: 't', text: at(me.profile.name) }), h('div', { class: 's' }, icon('lock'), h('span', { text: t('Only the person you write to can read it.') }))));
     const moved =
       where === 'elsewhere'
         ? notice('warn', h('strong', { text: `${t('Messages to {name} go to another device.', { name: at(me.profile.name) })} ` }), h('button', { class: 'btn btn-text btn-small inline', type: 'button', 'data-testid': 'chat-move-here', onclick: () => moveHere() }, t('Get them here')))
         : null;
+    const hidden = hiddenInvites(app);
+    invites = invites.filter((inv) => !hidden.has(inv.gid));
+    const invitesCard = invites.length ? [h('h3', { class: 'section-title', text: t('Invites') }), h('div', { class: 'card list', 'data-testid': 'group-invites' }, ...invites.map((inv) => inviteRow(app, inv, () => renderList())))] : [];
     const list = convs.length
       ? h('div', { class: 'card list', 'data-testid': 'chat-list' }, ...convs.map((c) => convRow(c)))
       : h(
@@ -314,25 +336,54 @@ export default function messages(app) {
           // A new device starts with none: the way to bring them over is right here.
           textButton(t('Bring chats from a file'), () => pickChatsFile(app), { 'data-testid': 'chat-empty-import' }),
         );
-    put(body, head, moved, list);
+    put(body, head, moved, ...invitesCard, list);
     // "New chat" appears once there is a name to write with.
     actions.classList.remove('hidden');
+  }
+
+  /** Long press (or right click) on a chat in the list: delete it or block them without opening it. */
+  function rowMenu(c) {
+    const who = c.group ? groupName(c.name) : c.name ? at(c.name) : t('No name now');
+    openSheet((close) => [
+      h('h2', { class: 'title', text: who }),
+      h(
+        'div',
+        { class: 'card list chat-menu' },
+        // (someone with no name cannot write to you: nothing to block)
+        c.group || c.blocked || !c.name
+          ? null
+          : h('button', { class: 'row danger', type: 'button', 'data-testid': 'chat-row-block', onclick: async () => {
+            close();
+            await chat.block(c.pk).catch((e) => toast(why(e)));
+            renderList();
+          } }, icon('close'), h('span', { class: 'main' }, h('div', { class: 't', text: t('Block {name}', { name: who }) }), h('div', { class: 's', text: t('Their messages stop reaching you. They are not told.') }))),
+        h('button', { class: 'row danger', type: 'button', 'data-testid': 'chat-row-delete', onclick: async () => {
+          close();
+          await chat.deleteConversation(c.pk).catch((e) => toast(why(e)));
+          renderList();
+        } }, icon('trash'), h('span', { class: 'main' }, h('div', { class: 't', text: t('Delete chat') }), h('div', { class: 's', text: c.group ? t('Only from this device. You stay in the group.') : t('Only from this device. {name} keeps their copy.', { name: who }) }))),
+      ),
+      textButton(t('Cancel'), close),
+    ], { label: who });
   }
 
   function convRow(c) {
     const text = displayText(c.lastText).replace(/\s+/g, ' ').slice(0, 80);
     const unread = Math.min(c.unread || 0, 99);
-    return h(
+    const row = h(
       'button',
-      { class: `row chat-row${unread ? ' unread' : ''}`, 'data-testid': 'chat-row', 'data-name': c.name || '', onclick: () => app.go('chatThread', { pk: c.pk }) },
-      avatar(c.name),
+      { class: `row chat-row${unread ? ' unread' : ''}${c.group ? ' group' : ''}`, 'data-testid': 'chat-row', 'data-name': c.name || '', 'data-group': c.group ? '1' : '', onclick: () => (c.group ? app.go('groupThread', { gid: c.gid, name: c.name }) : app.go('chatThread', { pk: c.pk, ...(c.name ? { name: c.name } : {}) })) },
+      c.group ? groupAvatar(c.name) : avatar(c.name),
       h(
         'span',
         { class: 'main' },
-        h('span', { class: 'line' }, h('span', { class: 't', text: c.name ? at(c.name) : t('No name now') }), h('span', { class: 'when', text: listTime(c.lastTs) })),
-        h('span', { class: 'line' }, h('span', { class: 's' }, c.lastDir === 'out' ? h('span', { class: 'you', text: `${t('You')}: ` }) : null, text), c.blocked ? h('span', { class: 'tag', text: t('Blocked') }) : unread ? h('span', { class: 'badge', 'data-testid': 'chat-unread', text: String(unread) }) : null),
+        h('span', { class: 'line' }, h('span', { class: 't', text: c.group ? groupName(c.name) : c.name ? at(c.name) : t('No name now') }), h('span', { class: 'when', text: c.lastTs ? listTime(c.lastTs) : '' })),
+        h('span', { class: 'line' }, h('span', { class: 's' }, c.lastDir === 'out' && c.lastTs ? h('span', { class: 'you', text: `${t('You')}: ` }) : null, text || (c.group && !c.lastTs ? t('No messages yet') : '')), c.blocked ? h('span', { class: 'tag', text: t('Blocked') }) : unread ? h('span', { class: 'badge', 'data-testid': 'chat-unread', text: String(unread) }) : null),
       ),
     );
+    // A chat with nothing in it yet (a group just joined) has nothing to delete.
+    if (c.lastTs) onHold(row, () => rowMenu(c));
+    return row;
   }
 
   async function moveHere() {
@@ -417,17 +468,23 @@ function openNewChat(app, chat) {
       }, 300);
     });
     focusSoon(input);
-    return [h('h2', { class: 'title', text: t('New chat') }), h('label', { class: 'field' }, h('span', { class: 'at-input' }, h('span', { class: 'at', text: '@' }), input)), out, textButton(t('Cancel'), close)];
+    const groupRows = h(
+      'div',
+      { class: 'card list chat-menu' },
+      h('button', { class: 'row', type: 'button', 'data-testid': 'chat-new-group', onclick: () => (close(), createGroupSheet(app)) }, icon('users'), h('span', { class: 'main' }, h('div', { class: 't', text: t('New group') }), h('div', { class: 's', text: t('Talk with several people at once.') }))),
+      h('button', { class: 'row', type: 'button', 'data-testid': 'chat-find-groups', onclick: () => (close(), findGroupsSheet(app)) }, icon('globe'), h('span', { class: 'main' }, h('div', { class: 't', text: t('Find groups') }), h('div', { class: 's', text: t('Open groups anyone with an @name can join.') }))),
+    );
+    return [h('h2', { class: 'title', text: t('New chat') }), h('label', { class: 'field' }, h('span', { class: 'at-input' }, h('span', { class: 'at', text: '@' }), input)), out, groupRows, textButton(t('Cancel'), close)];
   }, { label: t('New chat') });
 }
 
 // ---------------------------------------------------------------- one conversation
 
 // Ticks as every messenger draws them: a clock while it goes, one tick sent, two delivered, ! not sent.
-const TICKS = { sending: 'clock', sent: 'check', delivered: 'checks', failed: 'alert' };
-const TICK_WORDS = { sending: tk('Sending…'), sent: tk('Sent'), delivered: tk('Delivered'), failed: tk('Not sent') };
+export const TICKS = { sending: 'clock', sent: 'check', delivered: 'checks', failed: 'alert' };
+export const TICK_WORDS = { sending: tk('Sending…'), sent: tk('Sent'), delivered: tk('Delivered'), failed: tk('Not sent') };
 // Messages from one side within this long of each other sit together, one tail for the group.
-const GROUP_MS = 5 * 60000;
+export const GROUP_MS = 5 * 60000;
 
 export function chatThread(app, params = {}) {
   const chat = chatOf(app);
@@ -454,6 +511,7 @@ export function chatThread(app, params = {}) {
   // position survives the 5-second beat.
   const drawn = new Map(); // key -> element
   let lastKeys = '';
+  let lastMsg = null;
 
   async function render() {
     let msgs;
@@ -478,8 +536,9 @@ export function chatThread(app, params = {}) {
       const joinsPrev = prev && prev.dir === m.dir && m.ts - prev.ts < GROUP_MS && dayLabel(prev.ts) === d;
       const joinsNext = next && next.dir === m.dir && next.ts - m.ts < GROUP_MS && dayLabel(next.ts) === d;
       const pos = joinsPrev ? (joinsNext ? 'mid' : 'last') : joinsNext ? 'first' : 'solo';
-      nodes.push([`m:${m.id}:${m.state || ''}:${pos}`, () => bubble(m, pos)]);
+      nodes.push([`m:${m.id}:${m.state || ''}:${pos}:${richKey(m)}`, () => bubble(m, pos, msgs)]);
     });
+    lastMsg = msgs[msgs.length - 1] || null;
     const keys = nodes.map((n) => n[0]).join('|');
     if (keys === lastKeys) return;
     lastKeys = keys;
@@ -511,8 +570,9 @@ export function chatThread(app, params = {}) {
     );
   }
 
-  function bubble(m, pos) {
+  function bubble(m, pos, msgs = []) {
     const time = new Date(m.ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
+    const rich = richParts(chat, pk, m, msgs, { nameOf: (k) => (peer && (!k || k === pk) ? at(peer.name) : ''), refresh: () => ((lastKeys = ''), render()) });
     // An imported message (brought in from a chats file) is never sent again from here.
     const failed = m.dir === 'out' && m.state === 'failed' && !m.imported;
     // Brought in from a chats file: marked, so a file cannot pass its messages off as ones that arrived here.
@@ -520,12 +580,36 @@ export function chatThread(app, params = {}) {
     const meta = h('span', { class: 'meta' }, fromFile, h('span', { text: time }), m.dir === 'out' ? h('span', { class: `tick ${m.state || ''}`, title: t(TICK_WORDS[m.state] || TICK_WORDS.sent), 'aria-label': t(TICK_WORDS[m.state] || TICK_WORDS.sent) }, icon(TICKS[m.state] || 'check')) : null);
     const text = displayText(m.body);
     const onlyEmoji = /^\p{Extended_Pictographic}(‍?\p{Extended_Pictographic}|️|\p{Emoji_Modifier})*$/u.test(text) && [...text].length <= 6;
-    return h(
+    const el = h(
       'div',
-      { class: `bubble ${m.dir} ${pos}${failed ? ' failed' : ''}${onlyEmoji ? ' emoji' : ''}${m.imported ? ' imported' : ''}`, 'data-testid': 'chat-msg', 'data-dir': m.dir, 'data-state': m.state || '' },
-      h('div', { class: 'text' }, text, meta),
-      failed ? h('button', { class: 'retry', type: 'button', 'data-testid': 'chat-retry', onclick: () => send(m.body, m.id) }, icon('refresh'), t('Not sent. Try again')) : null,
+      { class: `bubble ${m.dir} ${pos}${failed ? ' failed' : ''}${onlyEmoji && !rich.media && !rich.quote ? ' emoji' : ''}${m.imported ? ' imported' : ''}${rich.media ? ' has-media' : ''}`, 'data-testid': 'chat-msg', 'data-dir': m.dir, 'data-state': m.state || '' },
+      rich.quote,
+      rich.media,
+      text || !rich.media ? h('div', { class: 'text' }, ...formatText(text), meta) : h('div', { class: 'text media-meta' }, meta),
+      // A text message is sent again as it was; anything else is sent again from the composer.
+      failed && !m.file && !m.poll && !m.tip ? h('button', { class: 'retry', type: 'button', 'data-testid': 'chat-retry', onclick: () => send(m.body, m.id) }, icon('refresh'), t('Not sent. Try again')) : null,
+      rich.reacts,
     );
+    const again = () => ((lastKeys = ''), render());
+    el.dataset.msgId = `${m.owner}:${m.id}`;
+    onHold(el, () => messageMenu(chat, pk, m, { onReply: startReply, refresh: again, app }));
+    swipeToReply(el, () => startReply(m));
+    doubleTapReact(el, chat, pk, m, again, app);
+    if (rich.quote) {
+      rich.quote.onclick = () => {
+        jumpTo(list, m, rich.quote);
+      };
+    }
+    return el;
+  }
+
+  // Replying: the bar above the composer; the next message (or photo, file, voice) answers it.
+  let replyTo = null;
+  const replySlot = h('div', { class: 'reply-slot' });
+  function startReply(m) {
+    replyTo = m;
+    put(replySlot, replyBar(m, () => (peer ? at(peer.name) : ''), () => startReply(null)));
+    if (m) box.focus();
   }
 
   function scrollDown() {
@@ -535,11 +619,32 @@ export function chatThread(app, params = {}) {
   async function send(text, id = undefined) {
     const body = text != null ? text : box.value.trim();
     if (!body) return;
+    // "/tip 2.5": not a message. The wallet's Send review asks for approval; nothing is paid from here.
+    const tip = text == null ? parseTip(body) : null;
+    if (tip) {
+      // Who gets it, read again now: the address must be the one their name holds at this moment.
+      let to;
+      try {
+        to = await chat.lookupPk(pk, true);
+      } catch {
+        return toast(t('Could not check who this is right now. Try again in a moment.'));
+      }
+      if (!to) return toast(t('This person no longer has a name, so messages cannot reach them.'));
+      peer = to;
+      if (tip.name && tip.name !== peer.name) return toast(t('In this chat a tip goes to {name}: write /tip and the amount.', { name: at(peer.name) }));
+      const re = replyTo || null;
+      startReply(null);
+      box.value = '';
+      box.dispatchEvent(new Event('input')); // the height and the send/mic switch follow
+      return startTip(app, pk, peer, tip.amount, tip.aid, re);
+    }
     if (text == null) {
       box.value = '';
-      grow();
+      box.dispatchEvent(new Event('input')); // the height and the send/mic switch follow
     }
-    const p = chat.send(pk, body, id ? { id } : {});
+    const re = replyTo && text == null ? replyTo : null;
+    if (re) startReply(null);
+    const p = re ? chat.post(pk, { text: body, re }) : chat.send(pk, body, id ? { id } : {});
     setTimeout(() => render().then(scrollDown), 50);
     try {
       await p;
@@ -566,18 +671,20 @@ export function chatThread(app, params = {}) {
     box.focus();
   });
 
-  chat
+  // Who this is (their name and the address messages and BEAM go to). A lookup that could not run (the engine
+  // busy, the network away) is tried again every few seconds; only an answer of "no name" closes the chat.
+  const findPeer = () =>
+    chat
     .lookupPk(pk, true)
     .then((p) => {
       if (!alive) return;
       if (p) {
         peer = p;
         drawHead();
-        if (drawn.has('hello')) {
-          drawn.delete('hello');
-          lastKeys = '';
-          render();
-        }
+        // drawn again with their name (the hello card, and quotes of their messages)
+        drawn.clear();
+        lastKeys = '';
+        render();
       } else {
         // The key no longer holds a name: the history stays, nothing more can be sent.
         put(gone, notice('warn', t('This person no longer has a name, so messages cannot reach them.')));
@@ -586,10 +693,26 @@ export function chatThread(app, params = {}) {
         grow();
       }
     })
-    .catch(() => {});
+    .catch(() => {
+      if (alive) setTimeout(findPeer, 5000);
+    });
+  findPeer();
 
-  const composerIn = h('div', { class: 'chat-composer-in' }, box, sendBtn);
-  const composer = h('div', { class: 'chat-composer' }, composerIn);
+  const composerIn = h('div', { class: 'chat-composer-in' });
+  const helpers = { getReply: () => replyTo, clearReply: () => startReply(null), refresh: () => render().then(scrollDown), slot: composerIn };
+  const attach = attachButton(app, chat, pk, { ...helpers, person: () => (peer && peer.addr ? peer : null) });
+  const mic = voiceButton(chat, pk, helpers);
+  // The microphone while the box is empty, the send arrow once something is typed (as messengers do).
+  const swapSend = () => {
+    const typed = Boolean(box.value.trim());
+    sendBtn.classList.toggle('hidden', !typed);
+    mic.classList.toggle('hidden', typed);
+  };
+  box.addEventListener('input', swapSend);
+  const formatBar = composerKeys(box, { getReply: () => replyTo, setReply: startReply, lastMessage: () => lastMsg, onChange: () => (grow(), swapSend()) });
+  put(composerIn, attach, box, sendBtn, mic);
+  swapSend();
+  const composer = h('div', { class: 'chat-composer' }, replySlot, formatBar, composerIn);
 
   // Blocked: their messages are dropped unread and get no delivery note; the bar says so, with the way back.
   let blocked = false;
@@ -599,7 +722,7 @@ export function chatThread(app, params = {}) {
         composer,
         h('div', { class: 'chat-blocked', 'data-testid': 'chat-blocked' }, h('span', { text: t('You blocked {name}.', { name: peer ? at(peer.name) : '' }) }), h('button', { class: 'btn btn-text btn-small', type: 'button', onclick: () => setBlocked(false) }, t('Unblock'))),
       );
-    } else put(composer, composerIn);
+    } else put(composer, replySlot, formatBar, composerIn);
   }
   async function setBlocked(on) {
     try {
@@ -679,7 +802,7 @@ export function chatThread(app, params = {}) {
 }
 
 /** "Today", "Yesterday", a weekday this week, else the date. */
-function dayLabel(ts) {
+export function dayLabel(ts) {
   const d = new Date(ts);
   const today = new Date();
   const start = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();

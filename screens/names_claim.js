@@ -102,7 +102,7 @@ export async function runClaim(app, inbox = nameInbox()) {
   } catch (e) {
     if (e && e.code === 'claimUnsupported') {
       inbox.refresh({ force: true });
-      return { ok: false, code: e.code, text: t("This version of Beam PWA can't claim name payments yet. They stay safe and waiting for you.") };
+      return { ok: false, code: e.code, text: t("This version of Beam PWA can't claim name payments yet. They stay in the vault, waiting for you.") };
     }
     if (e && e.refusal === 'nothingToClaim') inbox.refresh({ force: true });
     const text = e && e.code === 'rejected' ? t('Cancelled. Nothing was claimed; it is still waiting for you.') : e && e.code !== 'refused' ? `${nameProblemText(e, 'claim')} ${t('Your payments are still waiting for you.')}` : nameProblemText(e, 'claim');

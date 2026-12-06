@@ -99,7 +99,7 @@ export function serverProblem(app, error, { retry, switched }) {
     notice(
       'error',
       h('strong', { text: fees ? fees.title : `${t("{server}'s Ethereum server didn't answer.", { server: cur.name })} ` }),
-      fees ? fees.detail : t('Your coins are safe on Ethereum; only this view is out of date.'),
+      fees ? fees.detail : t('Your coins are still on Ethereum; only this view is out of date.'),
       h(
         'div',
         { class: 'btn-row prompt-actions' },

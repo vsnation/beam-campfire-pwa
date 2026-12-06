@@ -14,7 +14,7 @@ import { h, shorten, fmtDate, put } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { screen, openSheet, primary, secondary, notice, copyText } from '../lib/ui.js';
 import { formatAmount } from '../lib/amount.js';
-import { wallet, txStatusText, isContractTx, contractMoves, contractLabel, contractStatusText, spentElsewhere } from '../lib/wallet.js';
+import { wallet, txStatusText, isContractTx, contractMoves, contractLabel, contractStatusText, spentElsewhere, shownAppName } from '../lib/wallet.js';
 import { spentElsewhereNotice } from './tx_status.js';
 import { txRow } from './home.js';
 import { splitDetail } from './coins_ui.js';
@@ -182,8 +182,10 @@ function contractDetail(app, tx, close, rerender) {
       kv(t('Date'), fmtDate(tx.create_time)),
       ...m.spends.map((a) => kv(t('You paid'), amt(a))),
       ...m.receives.map((a) => kv(t('You got'), amt(a))),
+      // What a name's price became: liquidity locked in the messages contract, which nobody can take out.
+      ...m.locked.map((a) => kv(t('Locked for good in the messages contract'), amt(a))),
       kv(t('Network fee'), `${formatAmount(BigInt(tx.fee || 0))} BEAM`),
-      tx.appname ? kv(t('App'), tx.appname) : null,
+      shownAppName(tx) ? kv(t('App'), shownAppName(tx)) : null,
       tx.kernel && /[1-9a-f]/.test(tx.kernel) ? kv(t('Kernel ID'), shorten(tx.kernel, 10, 8), { copy: tx.kernel }) : null,
       tx.confirmations != null ? kv(t('Confirmations'), String(tx.confirmations)) : null,
       spentElsewhere(tx) ? kv(t('Reason'), t('Its coins were already spent elsewhere')) : tx.failure_reason ? kv(t('Reason'), tx.failure_reason) : null,

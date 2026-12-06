@@ -32,7 +32,7 @@ import { h, fmtDate, put } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { screen, notice, primary, secondary } from '../lib/ui.js';
 import { formatAmount } from '../lib/amount.js';
-import { wallet, txStatusText, isPendingTx, isContractTx, contractMoves, contractLabel, contractStatusText } from '../lib/wallet.js';
+import { wallet, txStatusText, isPendingTx, isContractTx, contractMoves, contractLabel, contractStatusText, shownAppName } from '../lib/wallet.js';
 import { needsBackupPrompt } from '../lib/session.js';
 import { copyHost } from '../lib/update.js';
 import { applyUpdate } from '../lib/update_ui.js';
@@ -89,7 +89,8 @@ function contractRow(app, tx, onclick) {
     return `${sign}${formatAmount(a.amount)} ${l.pool ? 'LP' : l.unit}`;
   };
   const title = contractLabel(tx);
-  const app2 = tx.appname && tx.appname !== 'Beam PWA' && tx.appname !== title ? ` · ${tx.appname}` : '';
+  const shown = shownAppName(tx);
+  const app2 = shown && shown !== 'Beam PWA' && shown !== title ? ` · ${shown}` : ''; // i18n-ignore: the app's name
   const state = Number(tx.status) === 3 ? '' : `${contractStatusText(tx)} · `;
   return h(
     'button',

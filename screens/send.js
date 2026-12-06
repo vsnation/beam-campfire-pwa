@@ -168,7 +168,7 @@ export default function send(app) {
         if (verdict === 'same') parts.push(t('The same owner as your last payment to it.'));
         if (verdict === 'accepted') parts.push(t('You chose to pay its new owner.'));
         if (pin.unread) parts.push(t(NAME_PIN_UNREAD));
-        parts.push(t('Anonymous name payment: the amount is visible on the blockchain, the recipient is not. They claim it from their wallet.'));
+        parts.push(t('Name payment with a hidden recipient: the amount is visible on the blockchain, the recipient is not. They claim it from their wallet.'));
         if (r.status === STATUS.onHold) parts.push(t("This name has lapsed: payments still reach its owner, who can renew it until {date}. If they don't, it can pass to someone else.", { date: day(dateOf(holdEndHeight(r.domain.expireHeight), clock)) }));
         if (r.status === STATUS.forSale) parts.push(t('It is listed for sale and may change owner before your payment arrives.'));
         if (!r.inSync) parts.push(t('Your wallet was still catching up, so this may be out of date; it is checked again before anything is sent.'));
@@ -338,6 +338,8 @@ export default function send(app) {
       title: t('Send'),
       back: () => {
         app.sendDraft = null;
+        // A tip started in a chat is given up with it: a later payment to the same person is not posted there.
+        app.chatTip = null;
         app.back('home');
       },
       actions: [cta],

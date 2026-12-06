@@ -1,16 +1,16 @@
 {
  "app": "beam-campfire-pwa",
- "version": "0.2.27",
+ "version": "0.2.28",
  "files": [
   {
    "path": "app.js",
-   "sha256": "13bfdd884e5589b02ac2c9110e3c40bcb066fc982e10028e1488cd213c1fb52b",
-   "size": 23300
+   "sha256": "90914d41f4f2ef7d80962cd87def1fda61d5daa106ca8fadd0c8be1853d1e2cf",
+   "size": 23599
   },
   {
    "path": "css/app.css",
-   "sha256": "0eaaf859f94d6afcae9c73a1de88dd4cc782f7edc162f4dbee73406d67ca3d91",
-   "size": 92918
+   "sha256": "db13be02ec4d9f0263b611b8982394df534bae68dcc3388576e3d43cf9baf4a3",
+   "size": 106119
   },
   {
    "path": "css/payments.css",
@@ -49,53 +49,53 @@
   },
   {
    "path": "i18n/de.json",
-   "sha256": "8c2c91778428ebee2faaa660d4f3c45f44323e78893460c27845bb23fe2ed8f2",
-   "size": 484071
+   "sha256": "bcdeafc7dbed64bd3cc359505a3e0c4d185adea03ab3e1cef3ab3dfa69d1f57f",
+   "size": 494443
   },
   {
    "path": "i18n/es.json",
-   "sha256": "b7ebba8ecea029ee0fc25fd6046ec3da0eb83ea215a358610f7839052989edc4",
-   "size": 470443
+   "sha256": "647b653524db21cc6ed474421e3db66410f03b98e394a5409ae81c86f378e666",
+   "size": 480360
   },
   {
    "path": "i18n/fr.json",
-   "sha256": "4f4afd79a117c7ee89a696bc2bdfb160a0c6035ff2dfcd4772c9b839ae873d73",
-   "size": 489617
+   "sha256": "9ae2caa55344391c14d7db348ee8412d9ec748985fcfc0db61138b76a5990710",
+   "size": 499891
   },
   {
    "path": "i18n/ja.json",
-   "sha256": "2183431fc8bc912646c5388331e151e687da682ab2a092a1cd14960a75b3b260",
-   "size": 546895
+   "sha256": "a0e3000f6b84b535c6651c0bbaab8ff879036893b5d0067c03f9f0d9fe4122e2",
+   "size": 558337
   },
   {
    "path": "i18n/ko.json",
-   "sha256": "1228dfe5bbf3c47fd3efefcf1958d1755e7e101c3ab5d15cb3005e4926393c3c",
-   "size": 484447
+   "sha256": "8e13a90bcdb99faef24b9d53ad6495b85c8497bf230d49119257482936eedf7e",
+   "size": 495347
   },
   {
    "path": "i18n/pt-BR.json",
-   "sha256": "e7272b234e5ffb8af51ed12753a0d7a06797d04108cf7a561b3597bcb66565cb",
-   "size": 466893
+   "sha256": "20ed35eea71c561cdfbf82155df41c65cea0cc760c65a0bd28bf993fc8e48fa6",
+   "size": 476764
   },
   {
    "path": "i18n/ru.json",
-   "sha256": "b348a7454947709f6ca285092e66983c4b09f2a809641e19bdc62d7ddea3b66b",
-   "size": 649329
+   "sha256": "d9711d1e4dbfb6397a6e4c936b4f39a611b3cf2b9525c28bb21d9089fb88e1bc",
+   "size": 662921
   },
   {
    "path": "i18n/tr.json",
-   "sha256": "445e004f79b37bf7b888bcb0aad6c74347f995c5dee5a1285f25806984f2fede",
-   "size": 468649
+   "sha256": "5cb0573d011775acd3d4a850a634d08877fb87363ae63ff7d85fc3f691590973",
+   "size": 478666
   },
   {
    "path": "i18n/vi.json",
-   "sha256": "e2a4012c59a1152f349a104cf9fea0bc7468ba6485271eb9e19a81e11c26300d",
-   "size": 502809
+   "sha256": "660f9a28956b41e5f48dcad64fbcfc280f05c9fef31a468cc02612491d441e58",
+   "size": 513445
   },
   {
    "path": "i18n/zh-Hans.json",
-   "sha256": "5d3f8f330d133b15eb52d3a994822f209bda5ece55ee7d77b582f0e2b021d066",
-   "size": 440312
+   "sha256": "165e64ca508c3214b0f92e0feb03cd0bdc4d6c9aaece1ad6ae296729c2b00ece",
+   "size": 449752
   },
   {
    "path": "icons/apple-touch-icon.png",
@@ -379,13 +379,13 @@
   },
   {
    "path": "lib/bans.js",
-   "sha256": "c6828c311b125b7d0c267477c52d27945b3c28267cc70872e47d6c73d1b4a5d6",
-   "size": 51792
+   "sha256": "39fa77498ecdd5c7634f93366cd91b821b6e315a48aee5aaccb5335e511fb3b8",
+   "size": 51784
   },
   {
    "path": "lib/bans_inbox.js",
-   "sha256": "c7c28dd4479a665c47d8223ac44ebb04fcc2adf41613d5cde72162b50d7d9a90",
-   "size": 10902
+   "sha256": "6e77c177c2a8a8e87624763ae3b27a80164e2106c6ad3d74c118be76e45e576e",
+   "size": 10907
   },
   {
    "path": "lib/bridge/beam_pipe.js",
@@ -474,23 +474,33 @@
   },
   {
    "path": "lib/chat.js",
-   "sha256": "cfb9819f886dfb32783885a0221b0816901d130c1d5cb27192474795db102ec7",
-   "size": 42154
+   "sha256": "56e1f3be7a09131fec434aee7b403a9a8d7ddf30362bc0e75522d4f66a5d67e2",
+   "size": 82747
   },
   {
    "path": "lib/chat_backup.js",
-   "sha256": "cb9941c4ba34844f474d6308b9e4bc2ee80ea2a95c2bee11a0ff5bea92848c9e",
-   "size": 12774
+   "sha256": "2134f64df71519d30a387cf0dd2cd0c6c82d28b460e3ba0548de41b5062c2016",
+   "size": 13290
+  },
+  {
+   "path": "lib/chat_content.js",
+   "sha256": "cb6b86c785f16d8335efeaab5293f83cd9264df9aae04c05290c5218db7af738",
+   "size": 13136
+  },
+  {
+   "path": "lib/chat_media.js",
+   "sha256": "a8db267815528f30045efaa6f1548780c20bf040dc3be81b0f8a07f1ad5d5f8b",
+   "size": 5861
   },
   {
    "path": "lib/chat_proto.js",
-   "sha256": "728281dc5f7a571c8dfe739e26bdbb694d89742596fd31d177faf551289cc139",
-   "size": 7500
+   "sha256": "6d09ffc3e853ce877a3915a011735031a6a2c8ef610da04bc9d8397f6bb7ba93",
+   "size": 9490
   },
   {
    "path": "lib/chat_vault.js",
-   "sha256": "104627fa2ed0bcd92b6176c31fb77cc9ebd201dfeee164735b18254193dfc57d",
-   "size": 13238
+   "sha256": "4019f57fa2dd41e5eb91de97d11eeaa43ec8e74cce357809086a57e29ba44cad",
+   "size": 18656
   },
   {
    "path": "lib/coins.js",
@@ -624,8 +634,8 @@
   },
   {
    "path": "lib/engine.js",
-   "sha256": "dc675f257bbdb89e66f8b9b6850923d7aff16832b30a6e96bfda386b7fb2eb29",
-   "size": 39379
+   "sha256": "1fe841fc60776431fa0d3185ba9bac7e3cc3f4d09efc46f6de456d785f33fba3",
+   "size": 39390
   },
   {
    "path": "lib/envelope.js",
@@ -809,8 +819,8 @@
   },
   {
    "path": "lib/icons.js",
-   "sha256": "7578ef06e61b6f85d5ab0c6618b00272cf2d34fae4dda52e794ce161923b98d2",
-   "size": 5621
+   "sha256": "0e911c88b3033f082596f2154a18c3157027e8a1611e82ff2e2632959f08eb39",
+   "size": 6107
   },
   {
    "path": "lib/in_flight.js",
@@ -989,8 +999,8 @@
   },
   {
    "path": "lib/receive_types.js",
-   "sha256": "d32a9dc48a7d2e1f331d8b76c6eec714063c94783fed5c4db06b77e9c3d36e0c",
-   "size": 7588
+   "sha256": "da179241b7e04680641a691a347665fdff1f283fba4d8d25737507378c304684",
+   "size": 7591
   },
   {
    "path": "lib/recovery.js",
@@ -1034,8 +1044,8 @@
   },
   {
    "path": "lib/sync.js",
-   "sha256": "77d9b622c24f378925486f268beb6a9f3695b7c8118a9b5025a68069261e0bdd",
-   "size": 10195
+   "sha256": "72d6692c1d5c04a42e0c45976aaab23bba9b2543027d1cbb40015c49a982690e",
+   "size": 10184
   },
   {
    "path": "lib/theme.js",
@@ -1059,8 +1069,8 @@
   },
   {
    "path": "lib/ui.js",
-   "sha256": "96196075a22cc935bed0369b21f7bca8eea79a8fa8eb330c7bd806eb2cf2314f",
-   "size": 15433
+   "sha256": "82fce4fb0d6b0e9ddcf0265750e33161059fd6fc552e7689205b1f68a2bc82e1",
+   "size": 15906
   },
   {
    "path": "lib/update.js",
@@ -1079,13 +1089,13 @@
   },
   {
    "path": "lib/version.js",
-   "sha256": "0a76e41bd2679e3bbe5f7b81a2b05e530b53dd39df89af9755f49e21c6254c4c",
+   "sha256": "45facc147095e12f60c2b9770cfa79785c2d06aceada226e9b95bafdaa437632",
    "size": 1276
   },
   {
    "path": "lib/wallet.js",
-   "sha256": "8b291f14e0e2a2164510f6b4f9718f7d4e6f3fb48fe6cd292a1da87f545597dd",
-   "size": 36503
+   "sha256": "17e5e56bee095e52ea3dcb5be03806f4d654e6a6b3a2b46763798858f97e329c",
+   "size": 37511
   },
   {
    "path": "lib/wallet_data.js",
@@ -1104,8 +1114,8 @@
   },
   {
    "path": "lib/wallet_scope.js",
-   "sha256": "d655db30224ac1c9f8201a6f2f7b286539435ee0a277b64b73794fc7ee18d42c",
-   "size": 6875
+   "sha256": "e151d8f8ff9e15c1e6e0a42fdb7fdd8e97b3c427a828e0f89d2193c0ef35242b",
+   "size": 6963
   },
   {
    "path": "lib/wallets.js",
@@ -1139,8 +1149,8 @@
   },
   {
    "path": "screens/activity.js",
-   "sha256": "e6b0abb1bd458dde37874a2d633e3cbd5d6c6337204692bc07d58a22dad61dd3",
-   "size": 11142
+   "sha256": "eaea458a5c88c5940ff0c9806f065546458eabf1517882271e0479e340d51677",
+   "size": 11364
   },
   {
    "path": "screens/add_wallet.js",
@@ -1159,12 +1169,12 @@
   },
   {
    "path": "screens/airdrop_batches.js",
-   "sha256": "825fdf8339e0df70c65ffa0bc7cb53964884598fd09c492d0d6d0a7633683191",
-   "size": 14992
+   "sha256": "4cd8e21a87b13f6411695ea285ac857967030e6dab346e133cf7228bb4df220f",
+   "size": 14993
   },
   {
    "path": "screens/airdrop_codes.js",
-   "sha256": "beb7a98cf10143a65612ca473e9b8307daf6ed9c4980dde8fddb1ec083596a7e",
+   "sha256": "1568062c0018e411425d43c5062da56b8cb655e52f5e796a1244ec4f7e4214f0",
    "size": 16749
   },
   {
@@ -1209,7 +1219,7 @@
   },
   {
    "path": "screens/bridge_words.js",
-   "sha256": "277d4e8fe35072a0f7155b4d2e57467da758fe483a252c578d321194ed2fc36f",
+   "sha256": "e133e7461240c21459c9586656e6594bf7041972369e9d33e8154fa46abb2206",
    "size": 12205
   },
   {
@@ -1248,6 +1258,16 @@
    "size": 16990
   },
   {
+   "path": "screens/chat_groups_ui.js",
+   "sha256": "1337a52b51390dd27efd99339d86ce293c08afea040bfb6ade235e3d8677947e",
+   "size": 29832
+  },
+  {
+   "path": "screens/chat_rich_ui.js",
+   "sha256": "655b339a8cc382a98660ff03a586f40b38a97e45c87f9a24ca6f4201e42a94a4",
+   "size": 41809
+  },
+  {
    "path": "screens/check_proof.js",
    "sha256": "414f10d289b232cfffd219807aa5bf7e5be320dc9cf1c34bd1871907a58a33e0",
    "size": 6030
@@ -1274,8 +1294,8 @@
   },
   {
    "path": "screens/consent.js",
-   "sha256": "ebeb9d7aace70388252b8e6eb867ab71a541462dc403967254684b977f469d23",
-   "size": 27614
+   "sha256": "2ab8bde15ce5d970164fa86da601c4afaaa0c155b241340b3a11d235d892eadf",
+   "size": 29016
   },
   {
    "path": "screens/contacts.js",
@@ -1374,8 +1394,8 @@
   },
   {
    "path": "screens/eth_ui.js",
-   "sha256": "7d26087149cd79e3065622c97a59a221f72cd266efdaa5a02a2d9ef5fab3823e",
-   "size": 21052
+   "sha256": "6fe48d86bd469dfa56cc37fd49686b0f9993f881eb2c6d7ee80929c139b6ab39",
+   "size": 21053
   },
   {
    "path": "screens/eth_words.js",
@@ -1389,7 +1409,7 @@
   },
   {
    "path": "screens/fuddle.js",
-   "sha256": "0f9f0a9997f7822f0e730156d772fea57f6b811486173a81324e8bd4f7f9fc78",
+   "sha256": "e17001447d9777c295f9471edcb580565776c2ac40216c62171eb9b41915a60e",
    "size": 58579
   },
   {
@@ -1404,8 +1424,8 @@
   },
   {
    "path": "screens/home.js",
-   "sha256": "278b222ac3c9cd0a25614f0b5bf0ef1e956b796a074450062c320455d9dc4c70",
-   "size": 20910
+   "sha256": "61e5959f07d959810ad9554c4460a6e8aa50a9ddd10a21d02ebe854e4ac6cdf7",
+   "size": 20969
   },
   {
    "path": "screens/home_screen_guide.js",
@@ -1429,8 +1449,8 @@
   },
   {
    "path": "screens/messages.js",
-   "sha256": "89ffa39fc05b3c619f2324b8575ecdc45db111d4ba36b57a3a2580318dd50b6b",
-   "size": 33360
+   "sha256": "cb424b6e89b989677bbb7368a2af94d70249b1e8c71a705ee2bcfb1c532061b6",
+   "size": 41359
   },
   {
    "path": "screens/minter.js",
@@ -1469,8 +1489,8 @@
   },
   {
    "path": "screens/name_key.js",
-   "sha256": "de89d7f5e495a4c97a3bcec3397742d12af1033f23e42afdc1a5057000e4fa61",
-   "size": 3926
+   "sha256": "57dec60b8aec7e309a8328415711b3b4d727d863d95e3c3770f9085f39047fcc",
+   "size": 3914
   },
   {
    "path": "screens/name_parts.js",
@@ -1494,13 +1514,13 @@
   },
   {
    "path": "screens/names.js",
-   "sha256": "c449d4e1c26c6389717e6a1edb361d4db36d1a0c2fa07cfa77968107b0e85961",
-   "size": 40313
+   "sha256": "c730143d67394f9b5c996e3da3038a519c5e2e5229f2428b6afff2b13bcaad1e",
+   "size": 40309
   },
   {
    "path": "screens/names_claim.js",
-   "sha256": "63a2ce1ba7cb503695205603a7d53912c5f26446758a8f2bc0a60a84652a3866",
-   "size": 9999
+   "sha256": "68d32350223261dc72191f858542466933d448c047d7143b51ba82dc7ff5d992",
+   "size": 10004
   },
   {
    "path": "screens/near_intents.js",
@@ -1519,8 +1539,8 @@
   },
   {
    "path": "screens/node.js",
-   "sha256": "8b6b5bef98d8401282eb157caf43b7fb6c2e9907e92509ba9c42fe3a33d4d4af",
-   "size": 15859
+   "sha256": "52289dfcf65272e53ef843701f19c3f3da6d78d209e54edbe73048cbc806c301",
+   "size": 15855
   },
   {
    "path": "screens/notifications.js",
@@ -1529,8 +1549,8 @@
   },
   {
    "path": "screens/one_tab.js",
-   "sha256": "b414388a84b6a0d36fd43aa9190a898fcce4c6a82ddc2e57f9b6d24113acf0e7",
-   "size": 9056
+   "sha256": "ec1004aa5d44431864e8499d81dc6c447ffd2dbcdca891adb7e97d97ef71ff53",
+   "size": 9067
   },
   {
    "path": "screens/own_node.js",
@@ -1584,8 +1604,8 @@
   },
   {
    "path": "screens/problem.js",
-   "sha256": "5565a42ccc005aa1ccbaae4da46f6786797929f3cc6b0341cffe3131bcd8505c",
-   "size": 5145
+   "sha256": "73f7e6f796ec54f507a2475678e62a071ee05c71830e14c6efc8f7b0c561fa53",
+   "size": 5151
   },
   {
    "path": "screens/receive.js",
@@ -1604,8 +1624,8 @@
   },
   {
    "path": "screens/review.js",
-   "sha256": "25c4e81a2f6c23dfda91ca89b82bbbb5cda61fc69f79babcebcf1a901f18bdf3",
-   "size": 11934
+   "sha256": "6162a5143bd3329ba186d901d2d610397950b2845f7e67c1ee2f8ae00936ccc5",
+   "size": 12743
   },
   {
    "path": "screens/scan_go.js",
@@ -1619,8 +1639,8 @@
   },
   {
    "path": "screens/send.js",
-   "sha256": "e05b6702031d16ad5234914fdf02ba29bb375f3ca1801cf52d082da2a358f4b1",
-   "size": 18069
+   "sha256": "b8371c45e32f38e1085349107f490ce61eb709c1fb47042c7958a81d7c592e18",
+   "size": 18223
   },
   {
    "path": "screens/send_extras.js",
@@ -1758,9 +1778,9 @@
    "size": 15969
   },
   {
-   "path": "sw-ea57ebf485421b18.js",
-   "sha256": "ea57ebf485421b188752453f727d8ca2124497a4c46906363aacce2447a2acf2",
-   "size": 67639
+   "path": "sw-326bcf8b7741ceec.js",
+   "sha256": "326bcf8b7741ceeccdf4685bae622a875095c3aa9452461e873b0c1a78fb1359",
+   "size": 67667
   },
   {
    "path": "theme-boot.js",

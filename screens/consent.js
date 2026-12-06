@@ -126,13 +126,51 @@ function intentLabel(intent, pay, get, req = null) {
       return one(pay) && !get.length ? t('Pay {amount} for {name}', { amount: pay[0], name: intent.name }) : null;
     case 'chatMove':
       return !pay.length && !get.length ? t('Get messages on this device') : null;
+    // A group change (lib/chat.js groupCall): never moves money, only its network fee.
+    case 'chatGroup':
+      return !pay.length && !get.length ? groupButton(intent) : null;
+    default:
+      return null;
+  }
+}
+
+/** The approve button for a group change: what happens, to whom, in which group. */
+function groupButton(intent) {
+  const v = { group: String(intent.group || '').slice(0, 60), who: String(intent.who || '').slice(0, 40) };
+  switch (intent.kind) {
+    case 'create':
+      return t('Create {group}', v);
+    case 'update':
+      return t('Save {group}', v);
+    case 'invite':
+      return t('Invite {who} to {group}', v);
+    case 'uninvite':
+      return intent.self ? t('Decline the invite to {group}', v) : t('Withdraw the invite to {who}', v);
+    case 'join':
+      return t('Join {group}', v);
+    case 'leave':
+      return t('Leave {group}', v);
+    case 'remove':
+      return t('Remove {who} from {group}', v);
+    case 'ban':
+      return t('Ban {who} from {group}', v);
+    case 'unban':
+      return t('Unban {who}', v);
+    case 'setRole':
+      return intent.role === 1 ? t('Make {who} an admin', v) : t('Make {who} a member', v);
+    case 'offerCreator':
+      return t('Offer {group} to {who}', v);
+    case 'acceptCreator':
+      return t('Take over {group}', v);
+    case 'delete':
+      return t('Delete {group}', v);
     default:
       return null;
   }
 }
 
 // The sheet's title for the wallet's own features (tk: shown with t()).
-const TITLES = { nameRegister: tk('Confirm your name'), nameRenew: tk('Confirm the renewal'), namePay: tk('Approve this payment'), airdropCreate: tk('Confirm your codes'), airdropClaim: tk('Confirm your claim'), airdropCancel: tk('Take back unclaimed codes'), poolAdd: tk('Confirm your deposit'), poolWithdraw: tk('Confirm your withdrawal'), poolCreate: tk('Confirm the new pool'), tokenCreate: tk('Confirm your new token'), tokenMint: tk('Confirm the mint'), burn: tk('Burn for good'), nameTransfer: tk('Confirm the transfer'), nameSell: tk('Confirm the listing'), nameUnlist: tk('Stop selling'), nameBuy: tk('Confirm your purchase'), nameClaim: tk('Confirm your claim'), fuddleEnter: tk('Confirm your game'), fuddleGuess: tk('Confirm your guess'), fuddleLetters: tk('Confirm your letters'), fuddleEnd: tk('End this game'), fuddleRefund: tk('Confirm your refund'), fuddleSettle: tk('Settle the tournament'), fuddleClaim: tk('Collect your payout'), chatRegister: tk('Confirm your name'), chatMove: tk('Get messages here') };
+const TITLES = { nameRegister: tk('Confirm your name'), nameRenew: tk('Confirm the renewal'), namePay: tk('Approve this payment'), airdropCreate: tk('Confirm your codes'), airdropClaim: tk('Confirm your claim'), airdropCancel: tk('Take back unclaimed codes'), poolAdd: tk('Confirm your deposit'), poolWithdraw: tk('Confirm your withdrawal'), poolCreate: tk('Confirm the new pool'), tokenCreate: tk('Confirm your new token'), tokenMint: tk('Confirm the mint'), burn: tk('Burn for good'), nameTransfer: tk('Confirm the transfer'), nameSell: tk('Confirm the listing'), nameUnlist: tk('Stop selling'), nameBuy: tk('Confirm your purchase'), nameClaim: tk('Confirm your claim'), fuddleEnter: tk('Confirm your game'), fuddleGuess: tk('Confirm your guess'), fuddleLetters: tk('Confirm your letters'), fuddleEnd: tk('End this game'), fuddleRefund: tk('Confirm your refund'), fuddleSettle: tk('Settle the tournament'), fuddleClaim: tk('Collect your payout'), chatRegister: tk('Confirm your name'), chatMove: tk('Get messages here'), chatGroup: tk('Confirm the group change') };
 
 /** What the rows call what leaves and what arrives, for the wallet's own DEX pool moves (tk: shown with t()). */
 const ROW_WORDS = { poolAdd: [tk('You add'), tk('You get')], poolWithdraw: [tk('You return'), tk('You get back')], poolCreate: [tk('Deposit (locked)'), tk('You receive')] };

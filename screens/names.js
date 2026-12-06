@@ -351,7 +351,7 @@ export default function names(app) {
           notice(
             'info',
             h('strong', { text: `${t("This version can't see payments to your names yet.")} ` }),
-            `${t('They are safe in the BEAM vault. Money from a name you sold can be claimed now.')} `,
+            `${t('They stay in the BEAM vault. Money from a name you sold can be claimed now.')} `,
             h('button', { class: 'btn btn-text btn-small inline', type: 'button', 'data-testid': 'names-check-sale', disabled: claiming, onclick: checkSale }, claiming ? t('Checking…') : t('Check for money from a sale')),
           ),
         ),

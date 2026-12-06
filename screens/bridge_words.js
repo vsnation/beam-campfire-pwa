@@ -69,7 +69,7 @@ export function crossingWords(c, { blocksLeft = null, now = Date.now() } = {}) {
       // Nothing for the person to do: said calmly, not as an alarm.
       return words(
         t('Waiting for Ethereum gas to come down'),
-        t('Ethereum costs more right now than the bridge fee you paid. The bridge retries about every 30 minutes and pays as soon as gas comes down to it. Your coins are safe; nothing needs doing.'),
+        t('Ethereum costs more right now than the bridge fee you paid. The bridge retries about every 30 minutes and pays as soon as gas comes down to it. Nothing is lost, and nothing needs doing.'),
         t('Waiting for gas'),
         'progress',
       );

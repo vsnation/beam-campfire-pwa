@@ -99,7 +99,7 @@ function oneTabScreen(app, { title, lead, testid, spent, how = null }) {
 
   const failed = (e) => {
     clear(note);
-    note.appendChild(notice('error', t("That didn't work: {reason}. Try again; your wallet is safe.", { reason: (e && e.message) || e })));
+    note.appendChild(notice('error', t("That didn't work: {reason}. Try again; nothing in your wallet changed.", { reason: (e && e.message) || e })));
     hint.textContent = t(HOW_IT_MOVES);
     setButton(t(USE_HERE), () => moveHere());
   };

@@ -182,7 +182,7 @@ export default function nodeSettings(app) {
           ? withId('nodes-all-down', notice(
               'warn',
               h('strong', { text: `${t("None of BEAM's public nodes is answering this browser right now.")} ` }),
-              ...tNodes('Your coins are safe on the blockchain, and the wallet keeps trying by itself. If you run a BEAM node, you can {own}.', {
+              ...tNodes('Your coins stay on the blockchain, and the wallet keeps trying by itself. If you run a BEAM node, you can {own}.', {
                 own: h('button', { class: 'btn btn-text link-line', type: 'button', 'data-testid': 'nodes-all-down-own', onclick: () => app.go('ownNode', { edit: false }) }, t('use your own node')),
               }),
             ))

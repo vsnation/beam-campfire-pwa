@@ -70,7 +70,7 @@ export default function nameKey(app) {
     { title: t('Receive a name'), back: () => app.back('names'), cls: 'names feature sticky-actions', actions: [cta] },
     h('p', { class: 'lead', text: t("To move a name into this wallet, give its current owner this key. They paste it under the name's Transfer.") }),
     box,
-    h('p', { class: 'small', 'data-testid': 'name-key-safe', text: t('Sharing it is safe: it cannot move money. Anyone who has it can see which names belong to this wallet.') }),
+    h('p', { class: 'small', 'data-testid': 'name-key-safe', text: t('Sharing it cannot move money. Anyone who has it can see which names belong to this wallet.') }),
   );
   return {
     el,
