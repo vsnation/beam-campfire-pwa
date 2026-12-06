@@ -1,6 +1,6 @@
 {
  "app": "beam-campfire-pwa",
- "version": "0.2.28",
+ "version": "0.2.29",
  "files": [
   {
    "path": "app.js",
@@ -9,8 +9,8 @@
   },
   {
    "path": "css/app.css",
-   "sha256": "db13be02ec4d9f0263b611b8982394df534bae68dcc3388576e3d43cf9baf4a3",
-   "size": 106119
+   "sha256": "3f9161d53462fb7a2388e2f034281137063e48dc80bceb5b30fe2cb6fb68c776",
+   "size": 110023
   },
   {
    "path": "css/payments.css",
@@ -49,53 +49,53 @@
   },
   {
    "path": "i18n/de.json",
-   "sha256": "bcdeafc7dbed64bd3cc359505a3e0c4d185adea03ab3e1cef3ab3dfa69d1f57f",
-   "size": 494443
+   "sha256": "41cfcb699896eac749f73505ddd5d7c97abd474978fa51efc4be31c749aa25b8",
+   "size": 495602
   },
   {
    "path": "i18n/es.json",
-   "sha256": "647b653524db21cc6ed474421e3db66410f03b98e394a5409ae81c86f378e666",
-   "size": 480360
+   "sha256": "fdb1cda01e19896a245b009685b0c34ee7c1726c054a2546073419a05b5f1388",
+   "size": 481458
   },
   {
    "path": "i18n/fr.json",
-   "sha256": "9ae2caa55344391c14d7db348ee8412d9ec748985fcfc0db61138b76a5990710",
-   "size": 499891
+   "sha256": "f20fcc19101fb1985e905651e9b380bf13f26f3af37db037e6c617122e264cae",
+   "size": 501024
   },
   {
    "path": "i18n/ja.json",
-   "sha256": "a0e3000f6b84b535c6651c0bbaab8ff879036893b5d0067c03f9f0d9fe4122e2",
-   "size": 558337
+   "sha256": "ff07b2b0ad2dbb86b4f40ca54b3f438cdd83d83f9d1f82b7385a214134f048d2",
+   "size": 559583
   },
   {
    "path": "i18n/ko.json",
-   "sha256": "8e13a90bcdb99faef24b9d53ad6495b85c8497bf230d49119257482936eedf7e",
-   "size": 495347
+   "sha256": "6ead0b44487ca1134e5a47e552f35a7f16e8ade11545a86da347bf83e33a5f79",
+   "size": 496506
   },
   {
    "path": "i18n/pt-BR.json",
-   "sha256": "20ed35eea71c561cdfbf82155df41c65cea0cc760c65a0bd28bf993fc8e48fa6",
-   "size": 476764
+   "sha256": "b56b27f7a51f2d8e835ea0696d5a5ce1d32f25da8d12c232937b4f7ea21466f6",
+   "size": 477861
   },
   {
    "path": "i18n/ru.json",
-   "sha256": "d9711d1e4dbfb6397a6e4c936b4f39a611b3cf2b9525c28bb21d9089fb88e1bc",
-   "size": 662921
+   "sha256": "d022f28613f5d34bce29a67955eead0919b43d05c3d60d27c47255d4a537aece",
+   "size": 664286
   },
   {
    "path": "i18n/tr.json",
-   "sha256": "5cb0573d011775acd3d4a850a634d08877fb87363ae63ff7d85fc3f691590973",
-   "size": 478666
+   "sha256": "9d6b504c825e9887ae81a85f6f7e25db2cb9099a912f456fa72ed7f59fee0c00",
+   "size": 479794
   },
   {
    "path": "i18n/vi.json",
-   "sha256": "660f9a28956b41e5f48dcad64fbcfc280f05c9fef31a468cc02612491d441e58",
-   "size": 513445
+   "sha256": "47876da750afb6ef6daa7dd2bab77656c1a6648594fb2671ee759727514b533b",
+   "size": 514600
   },
   {
    "path": "i18n/zh-Hans.json",
-   "sha256": "165e64ca508c3214b0f92e0feb03cd0bdc4d6c9aaece1ad6ae296729c2b00ece",
-   "size": 449752
+   "sha256": "a192d4740c7921de8c434f10d421f484734e47d367771d7569ea2578e3141853",
+   "size": 450821
   },
   {
    "path": "icons/apple-touch-icon.png",
@@ -474,8 +474,8 @@
   },
   {
    "path": "lib/chat.js",
-   "sha256": "56e1f3be7a09131fec434aee7b403a9a8d7ddf30362bc0e75522d4f66a5d67e2",
-   "size": 82747
+   "sha256": "221cdca07e0ade27f894c45fe98a4984a14d3af9ff81ddcd475ed26743439ec8",
+   "size": 83714
   },
   {
    "path": "lib/chat_backup.js",
@@ -484,8 +484,8 @@
   },
   {
    "path": "lib/chat_content.js",
-   "sha256": "cb6b86c785f16d8335efeaab5293f83cd9264df9aae04c05290c5218db7af738",
-   "size": 13136
+   "sha256": "f081b2cacb0681cbf5f26346c5f601e0d64c2fbcf7708d3a31b1c5da92fe5675",
+   "size": 13318
   },
   {
    "path": "lib/chat_media.js",
@@ -499,8 +499,8 @@
   },
   {
    "path": "lib/chat_vault.js",
-   "sha256": "4019f57fa2dd41e5eb91de97d11eeaa43ec8e74cce357809086a57e29ba44cad",
-   "size": 18656
+   "sha256": "e8b8f3bb6e974987d08b2295a68c0bb50a2d7c0350362dd44744015d0bd20c5c",
+   "size": 18936
   },
   {
    "path": "lib/coins.js",
@@ -808,6 +808,11 @@
    "size": 1700
   },
   {
+   "path": "lib/haptics.js",
+   "sha256": "81f02cdef9847e420f755f0eb99e4a4e98b816b674074990eb328228992bc32e",
+   "size": 2544
+  },
+  {
    "path": "lib/hidden_tokens.js",
    "sha256": "bf5c7797ad6ff156a0fd8803e2c60dc4c24055e85236cdde4b5495847dde81c5",
    "size": 2619
@@ -1069,8 +1074,8 @@
   },
   {
    "path": "lib/ui.js",
-   "sha256": "82fce4fb0d6b0e9ddcf0265750e33161059fd6fc552e7689205b1f68a2bc82e1",
-   "size": 15906
+   "sha256": "96fa8f1cebd2c6f717bdfa87090a49e2a9a301aee804506d720cf71ccca7a890",
+   "size": 16322
   },
   {
    "path": "lib/update.js",
@@ -1089,7 +1094,7 @@
   },
   {
    "path": "lib/version.js",
-   "sha256": "45facc147095e12f60c2b9770cfa79785c2d06aceada226e9b95bafdaa437632",
+   "sha256": "98f5bc5af58b0aae0cce6ba783c62e97e8f104d69d82d74c7feb9ff0a4f336b0",
    "size": 1276
   },
   {
@@ -1259,13 +1264,13 @@
   },
   {
    "path": "screens/chat_groups_ui.js",
-   "sha256": "1337a52b51390dd27efd99339d86ce293c08afea040bfb6ade235e3d8677947e",
-   "size": 29832
+   "sha256": "3d0d9708b89c7b2de6e53b8a25658b19a0aa8bd13f6464e67626b0b0d30fb506",
+   "size": 30901
   },
   {
    "path": "screens/chat_rich_ui.js",
-   "sha256": "655b339a8cc382a98660ff03a586f40b38a97e45c87f9a24ca6f4201e42a94a4",
-   "size": 41809
+   "sha256": "522815e48148b3655e7cc71a7045a5a7534559fa0b59c3d616a70f1c42cffeb9",
+   "size": 56526
   },
   {
    "path": "screens/check_proof.js",
@@ -1449,8 +1454,8 @@
   },
   {
    "path": "screens/messages.js",
-   "sha256": "cb424b6e89b989677bbb7368a2af94d70249b1e8c71a705ee2bcfb1c532061b6",
-   "size": 41359
+   "sha256": "68428705a4968cc38e049a2edf3c0e7ba9ad2df159eb45b452618b5f59bd0ef7",
+   "size": 42346
   },
   {
    "path": "screens/minter.js",

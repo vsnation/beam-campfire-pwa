@@ -11,9 +11,10 @@ import { icon } from '../lib/icons.js';
 import { screen, primary, secondary, textButton, notice, openSheet, toast, focusSoon } from '../lib/ui.js';
 import { cleanName, nameProblem, groupNameProblem, GROUP_ROLE, GROUP_NAME_MAX } from '../lib/chat.js';
 import { displayText, BODY_MAX_CHARS, groupTo } from '../lib/chat_proto.js';
+import { tapFeedback } from '../lib/haptics.js';
 import { t, dateLocale } from '../lib/i18n.js';
 import { chatOf, why, at, avatar, poller, dayLabel, TICKS, TICK_WORDS, GROUP_MS } from './messages.js';
-import { richParts, richKey, messageMenu, onHold, replyBar, attachButton, voiceButton, formatText, swipeToReply, composerKeys, doubleTapReact, jumpTo, parseTip, startTip } from './chat_rich_ui.js';
+import { richParts, richKey, messageMenu, onHold, replyBar, attachButton, voiceButton, formatText, swipeToReply, composerKeys, commandHints, looksLikeTip, doubleTapReact, jumpTo, parseTip, startTip } from './chat_rich_ui.js';
 
 // A new group's room: every message goes to each member's address, so a large group makes each message slow
 // to send. The contract allows 500; a group can be enlarged later by its admins.
@@ -126,7 +127,8 @@ export function findGroupsSheet(app) {
 
 /** A group's name as shown: never starting with "@", so no group reads as a person (the contract allows it). */
 export function groupName(name) {
-  return displayText(String(name || '')).replace(/^[\s@\uff20\ufe6b]+/, '') || '…';
+  // (also any invisible or combining marks before it: "\u200d@alice" must not pass as @alice)
+  return displayText(String(name || '')).replace(/^[\s@\uff20\ufe6b\p{Cf}\p{M}]+/u, '') || '…';
 }
 
 /** An invite in the Messages list: who asked, and Join or Decline. */
@@ -184,7 +186,9 @@ export function groupThread(app, params = {}) {
   let me = null;
   const list = h('div', { class: 'chat-thread', 'data-testid': 'chat-thread', role: 'log', 'aria-live': 'polite' });
   const box = h('textarea', { class: 'input chat-input', rows: '1', maxlength: String(BODY_MAX_CHARS), placeholder: t('Message'), 'aria-label': t('Message'), 'data-testid': 'chat-compose' });
-  const sendBtn = h('button', { class: 'chat-send', type: 'button', 'aria-label': t('Send'), 'data-testid': 'chat-send', disabled: true }, icon('plane'));
+  const sendBtn = tapFeedback(h('button', { class: 'chat-send', type: 'button', 'aria-label': t('Send'), 'data-testid': 'chat-send', disabled: true }, icon('plane')), 'light');
+  // A tap on Send leaves the keyboard up (the box keeps its focus), as messengers do: no drop and come back.
+  sendBtn.addEventListener('mousedown', (e) => e.preventDefault());
   const out = h('div', { class: 'hidden' });
 
   const headAvatar = h('span', {});
@@ -295,6 +299,9 @@ export function groupThread(app, params = {}) {
     if (!body) return;
     // "/tip @name 2.5": to a member of this group, through the wallet's Send review (approval and password).
     const tip = text == null ? parseTip(body) : null;
+    // A tip this cannot read ("/tip", "/tip @alice", "/tip alice 2", "/tip @alice five") is said, never posted as a
+    // message: the sender would think they tipped. Other text starting with "/tip" ("/tip is broken") is a message.
+    if (!tip && text == null && looksLikeTip(body)) return toast(t('To tip, write /tip @username and the amount, for example /tip @alice 1.5. Nothing was sent.'));
     if (tip) {
       // Who gets it: the @username written, or else whoever wrote the message this replies to.
       const to = tip.name ? view && view.members.find((x) => x.name === tip.name) : replyTo && replyTo.dir === 'in' ? view && view.members.find((x) => x.pk === replyTo.from) : null;
@@ -331,7 +338,8 @@ export function groupThread(app, params = {}) {
   }
   box.addEventListener('input', grow);
   box.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(pointer: fine)').matches) { // i18n-ignore: a CSS media query
+    // (not while an IME finishes a word, keyCode 229 in Safari; not while the "/" list is open: Enter picks there)
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && !hints.open() && window.matchMedia('(pointer: fine)').matches) { // i18n-ignore: a CSS media query
       e.preventDefault();
       send();
     }
@@ -352,7 +360,8 @@ export function groupThread(app, params = {}) {
   const formatBar = composerKeys(box, { getReply: () => replyTo, setReply: startReply, lastMessage: () => lastMsg, onChange: () => (grow(), swapSend()) });
   put(composerIn, attachButton(app, chat, key, helpers), box, sendBtn, mic);
   swapSend();
-  const composer = h('div', { class: 'chat-composer' }, replySlot, formatBar, composerIn);
+  const hints = commandHints(box, { getReply: () => replyTo, group: true, onChange: () => (grow(), swapSend()) });
+  const composer = h('div', { class: 'chat-composer' }, replySlot, hints, formatBar, composerIn);
 
   async function load(fresh = false) {
     try {
@@ -404,7 +413,7 @@ export function groupThread(app, params = {}) {
         ),
         textButton(t('Cancel'), close),
       ],
-      { label: name },
+      { label: groupName(name) },
     );
   }
   const menuBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('More'), 'data-testid': 'chat-menu', onclick: openMenu }, icon('more'));

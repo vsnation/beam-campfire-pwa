@@ -6,15 +6,21 @@
 // save, never opened by the wallet. A photo is shown from a blob: URL of the checked bytes.
 import { h, put } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { notice, openSheet, toast, primary, textButton, copyText } from '../lib/ui.js';
+import { notice, openSheet, toast, hideToast, primary, textButton, copyText } from '../lib/ui.js';
 import { formatAmount } from '../lib/amount.js';
 import { wallet, txStatusText } from '../lib/wallet.js';
-import { displayText } from '../lib/chat_proto.js';
+import { displayText, newMsgId } from '../lib/chat_proto.js';
 import { IMAGE_MIMES, AUDIO_MIMES, POLL_OPTIONS_MAX, POLL_OPTION_MAX, POLL_TEXT_MAX, IMAGE_MAX_PIXELS, plainText, cleanEmoji, imageSize } from '../lib/chat_content.js';
 import { fitPhoto, packFile, recordVoice, PHOTO_TARGET, VOICE_MAX_SECONDS } from '../lib/chat_media.js';
 import { deliverExport } from '../lib/export.js';
 import { formatFileSize } from '../lib/wallet_file.js';
 import { t } from '../lib/i18n.js';
+import { haptic, tapFeedback } from '../lib/haptics.js';
+
+/** A button that is felt when tapped (a buzz on Android, a tick on an iPhone): see tapFeedback. */
+const fbButton = (props, ...children) => tapFeedback(h('button', props, ...children));
+/** The same for a wide row (a menu item, a poll option): a buzz on Android; on an iPhone none (no switch over it). */
+const fbRow = (props, ...children) => tapFeedback(h('button', props, ...children), 'select', globalThis.navigator, { iosTick: false });
 
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
@@ -38,7 +44,58 @@ export function forgetMedia() {
   // (a decode still running sees its entry gone and makes no URL)
   urls.clear();
   cached = 0;
+  sending.clear();
+  hideToast(waitNote); // a "getting it ready" note does not outlive this wallet's chats
+  waitNote = null;
   stopRecording();
+}
+
+// ---------------------------------------------------------------- a file on its way out
+
+// Files being sent from this device: `${conv}|${id}` -> {sent, total, els}. Kept here, not in the vault: it only
+// means something while this page is sending them.
+const sending = new Map();
+let waitNote = null; // the "Getting the photo ready…" note on screen, if any
+
+/** How a file post reports its pieces: the bubble is drawn once the message is kept (0 of n), then each piece. */
+export function sendTracker(conv, id, refresh) {
+  const k = `${conv}|${id}`;
+  let drawn = false;
+  return {
+    onProgress(sent, total) {
+      const p = sending.get(k) || { sent: 0, total, els: new Set() };
+      Object.assign(p, { sent, total });
+      sending.set(k, p);
+      if (!drawn) {
+        drawn = true;
+        hideToast(waitNote);
+        refresh();
+      }
+      for (const el of p.els) (el.isConnected ? paintProgress(el, p) : p.els.delete(el));
+    },
+    end() {
+      sending.delete(k);
+      refresh();
+    },
+  };
+}
+
+function paintProgress(el, p) {
+  const pct = p.total ? Math.round((p.sent / p.total) * 100) : 0;
+  // through the style object: the page's CSP refuses style="" attributes
+  el.firstChild.firstChild.style.setProperty('--share', `${pct}%`);
+  el.lastChild.textContent = t('Sending… {pct}%', { pct });
+  el.setAttribute('aria-valuenow', String(pct));
+}
+
+/** The bar under a file of mine that is still going out, or null. */
+function progressOf(conv, m) {
+  const p = m.dir === 'out' && m.state === 'sending' && m.file ? sending.get(`${conv}|${m.id}`) : null;
+  if (!p) return null;
+  const el = h('div', { class: 'send-progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'data-testid': 'chat-send-progress' }, h('span', { class: 'track' }, h('span', { class: 'fill' })), h('span', { class: 'label' }));
+  paintProgress(el, p);
+  p.els.add(el);
+  return el;
 }
 
 /**
@@ -210,12 +267,14 @@ function pollView(chat, conv, m, refresh) {
   const mine = new Set(votes.me || []);
   const choose = async (i) => {
     const next = m.poll.multi ? (mine.has(i) ? [...mine].filter((x) => x !== i) : [...mine, i]) : mine.has(i) ? [] : [i];
+    let shown = false;
+    const saved = () => ((shown = true), refresh());
     try {
-      await chat.vote(conv, m, next);
+      await chat.vote(conv, m, next, { saved });
     } catch (e) {
       toast(e.message);
     }
-    refresh();
+    if (!shown) refresh();
   };
   return h(
     'div',
@@ -223,8 +282,7 @@ function pollView(chat, conv, m, refresh) {
     h('strong', { class: 'q', text: displayText(m.poll.q) }),
     h('span', { class: 's', text: m.poll.multi ? t('Choose any') : t('Choose one') }),
     ...m.poll.opts.map((o, i) => {
-      const b = h(
-        'button',
+      const b = fbRow(
         { class: `opt${mine.has(i) ? ' on' : ''}`, type: 'button', 'data-testid': 'chat-poll-opt', 'aria-pressed': String(mine.has(i)), onclick: () => choose(i) },
         h('span', { class: 'o', text: displayText(o) }),
         h('span', { class: 'n', text: String(counts[i]) }),
@@ -237,6 +295,12 @@ function pollView(chat, conv, m, refresh) {
   );
 }
 
+/** Whether chip `e` is the reaction this person made a moment ago (drawn with a pop once). */
+function popNow(conv, m, e, ks) {
+  const j = justReacted;
+  return Boolean(j && ks.includes('me') && j.k === `${conv}|${m.id}` && j.emoji === e && Date.now() - j.at < 1500);
+}
+
 /** Reactions under a bubble: each emoji with how many; yours highlighted (tap to take it back). */
 function reactionsRow(chat, conv, m, refresh) {
   const r = m.reacts || {};
@@ -247,17 +311,16 @@ function reactionsRow(chat, conv, m, refresh) {
     'div',
     { class: 'reacts', 'data-testid': 'chat-reacts' },
     ...[...by].map(([e, ks]) =>
-      h('button', { class: `react${ks.includes('me') ? ' mine' : ''}`, type: 'button', onclick: async () => {
-        await chat.react(conv, m, ks.includes('me') ? '' : e).catch((x) => toast(x.message));
-        refresh();
-      } }, `${e}${ks.length > 1 ? ` ${ks.length}` : ''}`), // i18n-ignore: an emoji and a count
+      tapFeedback(h('button', { class: `react${ks.includes('me') ? ' mine' : ''}${popNow(conv, m, e, ks) ? ' pop' : ''}`, type: 'button', onclick: () => reactNow(chat, conv, m, ks.includes('me') ? '' : e, refresh) }, `${e}${ks.length > 1 ? ` ${ks.length}` : ''}`)), // i18n-ignore: an emoji and a count
     ),
   );
 }
 
 /** Everything a message carries beyond its text, in bubble order: [quote, attachment, reactions]. */
 export function richParts(chat, conv, m, msgs, { nameOf = () => null, refresh = () => {} } = {}) {
-  return { quote: m.re ? quote(chat, conv, m, msgs, nameOf) : null, media: attachment(chat, conv, m, refresh, nameOf), reacts: reactionsRow(chat, conv, m, refresh) };
+  const media = attachment(chat, conv, m, refresh, nameOf);
+  const progress = progressOf(conv, m);
+  return { quote: m.re ? quote(chat, conv, m, msgs, nameOf) : null, media: progress ? h('div', { class: 'sending-media' }, media, progress) : media, reacts: reactionsRow(chat, conv, m, refresh) };
 }
 
 /** A key that changes whenever what a bubble shows changes (so a cached bubble is drawn again). */
@@ -267,16 +330,17 @@ export function richKey(m) {
 
 /** The menu on a message (long press or right click): react, reply, copy. */
 export function messageMenu(chat, conv, m, { onReply, refresh, app = null }) {
+  // on a touch screen a press may have begun selecting a word: cleared (a mouse's selection is kept)
+  if (window.matchMedia?.('(hover: none)').matches) window.getSelection()?.removeAllRanges(); // i18n-ignore: CSS
   openSheet((close, rerender) => [
     h(
       'div',
       { class: 'react-pick' },
       ...QUICK_REACTIONS.map((e) => {
-        const b = h('button', { class: `react-big${app && favReaction(app) === e ? ' fav' : ''}`, type: 'button', 'data-testid': 'chat-react-pick', 'aria-label': e, onclick: async () => {
+        const b = tapFeedback(h('button', { class: `react-big${app && favReaction(app) === e ? ' fav' : ''}`, type: 'button', 'data-testid': 'chat-react-pick', 'aria-label': e, onclick: async () => {
           close();
-          await chat.react(conv, m, (m.reacts || {}).me === e ? '' : e).catch((x) => toast(x.message));
-          refresh();
-        } }, e);
+          await reactNow(chat, conv, m, (m.reacts || {}).me === e ? '' : e, refresh);
+        } }, e));
         // Long press (or right click) on a reaction: it becomes this wallet's double-tap reaction.
         if (app) {
           onHold(b, async () => {
@@ -292,34 +356,76 @@ export function messageMenu(chat, conv, m, { onReply, refresh, app = null }) {
     h(
       'div',
       { class: 'card list chat-menu' },
-      h('button', { class: 'row', type: 'button', 'data-testid': 'chat-reply', onclick: () => (close(), onReply(m)) }, icon('reply'), h('span', { class: 'main', text: t('Reply') })),
-      m.body ? h('button', { class: 'row', type: 'button', 'data-testid': 'chat-copy', onclick: () => (close(), copyText(m.body, t('Copied'))) }, icon('copy'), h('span', { class: 'main', text: t('Copy text') })) : null,
-      h('button', { class: 'row danger', type: 'button', 'data-testid': 'chat-delete-msg', onclick: async () => {
+      fbRow({ class: 'row', type: 'button', 'data-testid': 'chat-reply', onclick: () => (close(), onReply(m)) }, icon('reply'), h('span', { class: 'main', text: t('Reply') })),
+      m.body ? fbRow({ class: 'row', type: 'button', 'data-testid': 'chat-copy', onclick: () => (close(), copyText(m.body, t('Copied'))) }, icon('copy'), h('span', { class: 'main', text: t('Copy text') })) : null,
+      fbRow({ class: 'row danger', type: 'button', 'data-testid': 'chat-delete-msg', onclick: async () => {
         close();
         await chat.deleteMessage(conv, m.id, m.dir, m.from).catch((x) => toast(x.message));
         refresh();
       } }, icon('trash'), h('span', { class: 'main' }, h('div', { class: 't', text: t('Delete for me') }), h('div', { class: 's', text: t('Only from this device.') }))),
     ),
     textButton(t('Cancel'), close),
-  ], { label: t('Message') });
+  ], { label: t('Message'), cls: 'msg-menu' });
 }
 
 /** Opens the menu on long press (touch) or right click (mouse). */
 export function onHold(el, fn) {
+  const HOLD_MS = 420; // as messengers: a beat shorter than the system's own text selection
+  const SLOP = 10; // a finger is never still: moving less than this is still holding
   let timer = null;
+  let pressTimer = null;
   let held = false;
+  let from = null;
+  const settle = () => {
+    clearTimeout(timer);
+    clearTimeout(pressTimer);
+    timer = pressTimer = null;
+    el.classList.remove('pressing');
+  };
+  const open = () => {
+    settle();
+    held = true;
+    // nothing selected under the finger, and one buzz (where the device allows it)
+    window.getSelection()?.removeAllRanges();
+    haptic('medium');
+    fn();
+  };
+  // A right click (a mouse), or the browser's own long press on Android: one menu, never two.
   el.addEventListener('contextmenu', (e) => {
     e.preventDefault();
+    if (held) return;
+    if (from) {
+      open();
+      return;
+    }
     fn();
   });
-  el.addEventListener('touchstart', () => {
+  el.addEventListener('touchstart', (e) => {
     held = false;
-    timer = setTimeout(() => {
-      held = true;
-      fn();
-    }, 500);
+    settle();
+    if (e.touches.length !== 1) return (from = null);
+    from = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    // the bubble gives a little under the finger once it is clearly a press, not a tap
+    pressTimer = setTimeout(() => el.classList.add('pressing'), 140);
+    timer = setTimeout(open, HOLD_MS);
   }, { passive: true });
-  for (const ev of ['touchend', 'touchmove', 'touchcancel']) el.addEventListener(ev, () => clearTimeout(timer), { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    const p = e.touches[0];
+    if (from && p && Math.hypot(p.clientX - from.x, p.clientY - from.y) > SLOP) settle();
+  }, { passive: true });
+  el.addEventListener('touchend', (e) => {
+    settle();
+    from = null;
+    // the finger leaving after a long press: no tap, no selection, no system menu
+    // and the next click (a mouse, a key, a screen reader) is a click again, not the end of this press
+    if (held && e.cancelable) e.preventDefault();
+    if (held) setTimeout(() => (held = false), 400);
+  });
+  el.addEventListener('touchcancel', () => {
+    settle();
+    from = null;
+    if (held) setTimeout(() => (held = false), 400);
+  }, { passive: true });
   // The tap a finger makes when it lets go after a long press is not a tap: swallowed.
   el.addEventListener('click', (e) => {
     if (!held) return;
@@ -337,7 +443,9 @@ export function replyBar(m, nameOf, onCancel) {
 }
 
 /** Sends a picked photo or file, fitted to the conversation's budget first; progress in a toast. */
-async function sendPicked(chat, conv, file, asPhoto, reply, done) {
+async function sendPicked(chat, conv, file, asPhoto, reply, clearReply, refresh) {
+  // Making a photo smaller takes a moment on a phone: said, until its bubble shows.
+  waitNote = toast(asPhoto ? t('Getting the photo ready…') : t('Getting the file ready…'), 60000);
   const budget = await chat.fileBudget(conv).catch(() => PHOTO_TARGET);
   let payload;
   try {
@@ -354,13 +462,25 @@ async function sendPicked(chat, conv, file, asPhoto, reply, done) {
   } catch {
     return toast(t('This file could not be read.'));
   }
-  done();
+  clearReply();
+  await postFile(chat, conv, payload, reply, refresh);
+}
+
+/** Posts a file, its bubble showing how much has gone; the composer is free again at once. */
+async function postFile(chat, conv, file, reply, refresh) {
+  const id = newMsgId();
+  const track = sendTracker(conv, id, refresh);
   try {
-    await chat.post(conv, { file: payload, re: reply || undefined, onProgress: () => {} });
+    await chat.post(conv, { id, file, re: reply || undefined, onProgress: track.onProgress });
   } catch (e) {
-    if (e && e.code !== 'sendFailed') toast(e.message);
+    hideToast(waitNote);
+    // a wallet locked meanwhile: nothing to say in the next one
+    if (e && e.code !== 'sendFailed' && e.code !== 'locked') toast(e.message);
+  } finally {
+    track.end();
   }
 }
+
 
 /** The 📎 button: photo, file, poll, and in a chat with one person, Send BEAM. */
 export function attachButton(app, chat, conv, { getReply, clearReply, refresh, person = null }) {
@@ -370,12 +490,12 @@ export function attachButton(app, chat, conv, { getReply, clearReply, refresh, p
     input.addEventListener('change', () => {
       const f = input.files && input.files[0];
       input.remove();
-      if (f) sendPicked(chat, conv, f, asPhoto, getReply(), () => (clearReply(), refresh()));
+      if (f) sendPicked(chat, conv, f, asPhoto, getReply(), clearReply, refresh);
     }, { once: true });
     input.addEventListener('cancel', () => input.remove(), { once: true });
     input.click();
   };
-  return h('button', { class: 'icon-btn chat-attach', type: 'button', 'aria-label': t('Attach'), 'data-testid': 'chat-attach', onclick: () =>
+  return fbButton({ class: 'icon-btn chat-attach', type: 'button', 'aria-label': t('Attach'), 'data-testid': 'chat-attach', onclick: () =>
     openSheet((close) => {
       // the person, once their profile is known (a group has none: BEAM is sent to one person)
       const who = typeof person === 'function' ? person() : person;
@@ -384,10 +504,10 @@ export function attachButton(app, chat, conv, { getReply, clearReply, refresh, p
       h(
         'div',
         { class: 'card list chat-menu' },
-        h('button', { class: 'row', type: 'button', 'data-testid': 'chat-attach-photo', onclick: () => (pick('image/*', true), close()) }, icon('image'), h('span', { class: 'main' }, h('div', { class: 't', text: t('Photo') }), h('div', { class: 's', text: t('Made smaller before it goes; where it was taken is removed.') }))),
-        h('button', { class: 'row', type: 'button', 'data-testid': 'chat-attach-file', onclick: () => (pick('', false), close()) }, icon('file'), h('span', { class: 'main' }, h('div', { class: 't', text: t('File') }), h('div', { class: 's', text: t('Sent as it is (compressed when that helps), with everything the file holds: for a photo, where it was taken.') }))),
-        h('button', { class: 'row', type: 'button', 'data-testid': 'chat-attach-poll', onclick: () => (close(), pollSheet(chat, conv, refresh)) }, icon('poll'), h('span', { class: 'main', text: t('Poll') })),
-        who ? h('button', { class: 'row', type: 'button', 'data-testid': 'chat-attach-tip', onclick: async () => {
+        fbRow({ class: 'row', type: 'button', 'data-testid': 'chat-attach-photo', onclick: () => (pick('image/*', true), close()) }, icon('image'), h('span', { class: 'main' }, h('div', { class: 't', text: t('Photo') }), h('div', { class: 's', text: t('Made smaller before it goes; where it was taken is removed.') }))),
+        fbRow({ class: 'row', type: 'button', 'data-testid': 'chat-attach-file', onclick: () => (pick('', false), close()) }, icon('file'), h('span', { class: 'main' }, h('div', { class: 't', text: t('File') }), h('div', { class: 's', text: t('Sent as it is (compressed when that helps), with everything the file holds: for a photo, where it was taken.') }))),
+        fbRow({ class: 'row', type: 'button', 'data-testid': 'chat-attach-poll', onclick: () => (close(), pollSheet(chat, conv, refresh)) }, icon('poll'), h('span', { class: 'main', text: t('Poll') })),
+        who ? fbRow({ class: 'row', type: 'button', 'data-testid': 'chat-attach-tip', onclick: async () => {
           close();
           // The wallet's own Send and approve sheet make the payment; the chat only shows it afterwards. The
           // address is the one their name holds now, read again.
@@ -445,7 +565,7 @@ export function stopRecording() {
 
 /** The 🎤 button: hold-free: tap to record, tap again to send (or × to throw away). */
 export function voiceButton(chat, conv, { getReply, clearReply, refresh, slot }) {
-  const btn = h('button', { class: 'chat-send chat-mic', type: 'button', 'aria-label': t('Voice message'), 'data-testid': 'chat-mic' }, icon('mic'));
+  const btn = tapFeedback(h('button', { class: 'chat-send chat-mic', type: 'button', 'aria-label': t('Voice message'), 'data-testid': 'chat-mic' }, icon('mic')), 'light');
   btn.onclick = async () => {
     // Taken before the microphone is asked for: a second tap meanwhile starts nothing (unless the browser's
     // question has gone unanswered for a while: then a tap asks again).
@@ -483,7 +603,7 @@ export function voiceButton(chat, conv, { getReply, clearReply, refresh, slot })
     const onHide = () => document.hidden && finish(false);
     document.addEventListener('visibilitychange', onHide);
     recording = { cancel: () => finish(false) };
-    const bar = h('div', { class: 'chat-recording', 'data-testid': 'chat-recording' }, h('span', { class: 'rec-dot' }), clock, h('button', { class: 'btn btn-text', type: 'button', onclick: () => finish(false) }, t('Cancel')), h('button', { class: 'chat-send', type: 'button', 'aria-label': t('Send'), 'data-testid': 'chat-rec-send', onclick: () => finish(true) }, icon('plane')));
+    const bar = h('div', { class: 'chat-recording', 'data-testid': 'chat-recording' }, h('span', { class: 'rec-dot' }), clock, h('button', { class: 'btn btn-text', type: 'button', onclick: () => finish(false) }, t('Cancel')), fbButton({ class: 'chat-send', type: 'button', 'aria-label': t('Send'), 'data-testid': 'chat-rec-send', onclick: () => finish(true) }, icon('plane')));
     const before = [...slot.childNodes];
     put(slot, bar);
     let ended = false;
@@ -500,11 +620,10 @@ export function voiceButton(chat, conv, { getReply, clearReply, refresh, slot })
       const reply = getReply();
       clearReply();
       try {
-        await chat.post(conv, { file: { bytes: v.bytes, name: 'voice', mime: v.mime, dur: v.dur }, re: reply || undefined });
+        await postFile(chat, conv, { bytes: v.bytes, name: 'voice', mime: v.mime, dur: v.dur }, reply, refresh);
       } catch (e) {
         if (e && e.code !== 'sendFailed') toast(e.message);
       }
-      refresh();
     }
   };
   return btn;
@@ -660,44 +779,66 @@ function linkTo(href) {
  * appears, and past the threshold letting go starts the reply (with a short vibration where there is one).
  */
 export function swipeToReply(el, onReply) {
-  const LIMIT = 72;
-  const FIRE = 52;
+  const FIRE = 56; // past this, letting go replies
+  const LIMIT = 96; // the bubble goes no further, however far the finger does
   let x0 = 0;
   let y0 = 0;
   let dx = 0;
-  let tracking = null; // null: undecided, true: horizontal swipe, false: a scroll
+  let armed = false;
+  let frame = 0;
+  let tracking = null; // null: undecided, true: a horizontal swipe, false: a scroll
   const arrow = h('span', { class: 'swipe-reply', 'aria-hidden': 'true' }, icon('reply'));
   el.prepend(arrow);
+  // Drawn once per frame, whatever the number of touch events: smooth on a 120 Hz screen and a slow phone alike.
+  const paint = () => {
+    frame = 0;
+    const p = Math.min(1, -dx / FIRE);
+    el.style.transform = dx ? `translate3d(${dx}px, 0, 0)` : ''; // i18n-ignore: CSS
+    arrow.style.opacity = String(p);
+    arrow.style.transform = `translateY(-50%) scale(${0.5 + 0.5 * p})`; // i18n-ignore: CSS
+  };
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(paint);
+  };
   el.addEventListener('touchstart', (e) => {
     const p = e.touches[0];
     x0 = p.clientX;
     y0 = p.clientY;
     dx = 0;
-    tracking = null;
-    el.style.transition = 'none';
+    armed = false;
+    tracking = e.touches.length === 1 ? null : false;
   }, { passive: true });
   el.addEventListener('touchmove', (e) => {
     const p = e.touches[0];
     const mx = p.clientX - x0;
     const my = p.clientY - y0;
-    if (tracking === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) tracking = Math.abs(mx) > Math.abs(my) * 1.4 && mx < 0;
+    if (tracking === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) {
+      tracking = Math.abs(mx) > Math.abs(my) * 1.4 && mx < 0;
+      if (tracking) el.classList.add('swiping');
+    }
     if (!tracking) return;
-    dx = Math.max(-LIMIT, Math.min(0, mx));
-    el.style.transform = `translateX(${dx}px)`;
-    arrow.style.opacity = String(Math.min(1, -dx / FIRE));
-    if (dx <= -FIRE && !el.dataset.armed) {
-      el.dataset.armed = '1';
-      if (navigator.vibrate) navigator.vibrate(8);
-    } else if (dx > -FIRE) delete el.dataset.armed;
+    // follows the finger to the reply point, then pulls back (as a rubber band) up to LIMIT
+    const pull = -Math.min(0, mx);
+    dx = -(pull <= FIRE ? pull : Math.min(LIMIT, FIRE + (pull - FIRE) * 0.35));
+    const now = -dx >= FIRE;
+    if (now !== armed) {
+      armed = now;
+      arrow.classList.toggle('armed', armed);
+      if (armed) haptic('select');
+    }
+    schedule();
   }, { passive: true });
   const end = () => {
-    el.style.transition = '';
-    el.style.transform = '';
-    arrow.style.opacity = '';
-    if (tracking && dx <= -FIRE) onReply();
-    delete el.dataset.armed;
-    tracking = null;
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    const reply = tracking && armed;
+    el.classList.remove('swiping');
+    arrow.classList.remove('armed');
     dx = 0;
+    armed = false;
+    tracking = null;
+    paint(); // back into place, eased by the .bubble transition
+    if (reply) onReply();
   };
   el.addEventListener('touchend', end, { passive: true });
   el.addEventListener('touchcancel', end, { passive: true });
@@ -715,6 +856,7 @@ export function composerKeys(box, { getReply, setReply, lastMessage, onChange })
     const v = box.value;
     box.value = v.slice(0, a) + mark + v.slice(a, b) + end + v.slice(b);
     box.setSelectionRange(a + mark.length, b + mark.length);
+    box.dispatchEvent(new Event('input')); // its listeners follow (the "/" list among them)
     onChange();
   };
   // A quote: every selected line starts with "> ".
@@ -725,6 +867,7 @@ export function composerKeys(box, { getReply, setReply, lastMessage, onChange })
     const part = v.slice(a, b).split('\n').map((l) => (l.startsWith('> ') ? l : `> ${l}`)).join('\n');
     box.value = v.slice(0, a) + part + v.slice(b);
     box.setSelectionRange(a, a + part.length);
+    box.dispatchEvent(new Event('input'));
     onChange();
   };
   const MARKS = { bold: () => wrap('**'), italic: () => wrap('__'), strike: () => wrap('~~'), code: () => (box.value.slice(box.selectionStart, box.selectionEnd).includes('\n') ? wrap('```\n', '\n```') : wrap('`')), spoiler: () => wrap('||'), quote: quoteLines };
@@ -732,7 +875,8 @@ export function composerKeys(box, { getReply, setReply, lastMessage, onChange })
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
     let act = null;
-    if (e.key === 'Escape' && getReply()) {
+    // (Esc with the "/" list open closes the list only: the reply being written stays)
+    if (e.key === 'Escape' && getReply() && box.dataset.cmdOpen !== '1') {
       e.preventDefault();
       setReply(null);
       return;
@@ -781,14 +925,165 @@ export function composerKeys(box, { getReply, setReply, lastMessage, onChange })
   return bar;
 }
 
-/** Double-tap (or double-click) a message to send this wallet's favourite reaction; again takes it back. */
-export function doubleTapReact(el, chat, conv, m, refresh, app = null) {
-  el.addEventListener('dblclick', async (e) => {
-    if (e.target.closest('a, button, audio, img, .poll')) return;
+/**
+ * What can be typed after "/": shown over the composer while the box holds "/" and the start of a command (as
+ * Telegram lists a bot's commands). The whole form comes first, /tip @username amount [asset id]; the short one,
+ * /tip amount [asset id], where it applies (a chat with one person, or a reply to someone's message). A tap, Tab
+ * or Enter writes the command so far; the rest is typed. Nothing is sent or paid from here.
+ * `group`: a group chat; getReply: the message being answered; peerName: the person of a one-person chat.
+ */
+export function commandHints(box, { getReply, group = false, peerName = () => null, onChange = () => {} }) {
+  // the options in a list box of their own; the example under it, outside it (a list box holds options only)
+  const optionsBox = h('div', { role: 'listbox', 'aria-label': t('Commands') });
+  const example = h('p', { class: 'small cmd-example' });
+  const list = h('div', { class: 'cmd-hints card list chat-menu hidden', 'data-testid': 'chat-cmd-hints' }, optionsBox, example);
+  let dismissed = null; // the text the list was closed for (Esc): it stays closed until the text changes
+  const CMD = '/tip'; // i18n-ignore: the command itself, typed as it is in every language
+  const options = () => {
+    const reply = getReply();
+    const rest = `${t('amount')} [${t('asset id')}]`;
+    const name = !group && peerName();
+    const out = [{ fill: name ? `${CMD} @${name} ` : `${CMD} @`, shown: `${CMD} @${t('username')} ${rest}`, what: t('To someone by their @name.') }];
+    // the short form: to whoever wrote the message answered (someone else's), or in a chat with one person, to them
+    if (reply && reply.dir === 'in') out.push({ fill: `${CMD} `, shown: `${CMD} ${rest}`, what: t('To whoever wrote the message you are answering.') });
+    else if (!group) out.push({ fill: `${CMD} `, shown: `${CMD} ${rest}`, what: t('To this person.') });
+    return out;
+  };
+  const pick = (o) => {
+    box.value = o.fill;
+    box.focus();
+    box.setSelectionRange(o.fill.length, o.fill.length);
+    sync();
+    onChange();
+  };
+  const open = () => !list.classList.contains('hidden');
+  const sync = () => {
+    const v = box.value;
+    if (dismissed !== null && v !== dismissed) dismissed = null;
+    const shown = dismissed === null && /^\/[a-z]{0,3}$/i.test(v) && CMD.startsWith(v.toLowerCase());
+    list.classList.toggle('hidden', !shown);
+    box.dataset.cmdOpen = shown ? '1' : '';
+    if (!shown) return;
+    put(
+      optionsBox,
+      ...options().map((o) =>
+        fbRow(
+          { class: 'row', type: 'button', role: 'option', 'data-testid': 'chat-cmd-hint', onmousedown: (e) => e.preventDefault(), onclick: () => pick(o) },
+          icon('send'),
+          h('span', { class: 'main' }, h('div', { class: 't mono', text: o.shown }), h('div', { class: 's', text: o.what })),
+        ),
+      ),
+    );
+    example.textContent = t('For example, {a} sends 2.5 BEAM and {b} sends 0.01 of asset 36 (bETH). Without an asset id it is BEAM; your wallet asks you to approve every tip.', { a: `${CMD} @alice 2.5`, b: `${CMD} @alice 0.01 36` }); // i18n-ignore: commands as typed
+  };
+  box.addEventListener('input', sync);
+  // With the list open: Enter or Tab writes the first command (the box's own Enter-send steps aside: list.open),
+  // Esc closes the list. Not while an IME finishes a word, and not with Ctrl, Cmd or Alt.
+  box.addEventListener('keydown', (e) => {
+    if (!open() || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      dismissed = box.value;
+      return sync();
+    }
+    if (e.key !== 'Tab' && e.key !== 'Enter') return;
     e.preventDefault();
-    const fav = favReaction(app);
-    await chat.react(conv, m, (m.reacts || {}).me === fav ? '' : fav).catch((x) => toast(x.message));
+    pick(options()[0]);
+  });
+  list.open = open;
+  return list;
+}
+
+let justReacted = null; // {k: conv|id, emoji, at}: the reaction this person just made, for its pop
+
+/** A big emoji at the point tapped, rising and fading (a double tap's answer, as messengers draw it). */
+function burst(x, y, emoji) {
+  if (x == null || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return; // i18n-ignore: CSS
+  const b = h('span', { class: 'react-burst', 'aria-hidden': 'true', text: emoji });
+  // through the style object: the page's CSP refuses style="" attributes
+  b.style.setProperty('left', `${Math.round(x)}px`);
+  b.style.setProperty('top', `${Math.round(y)}px`);
+  document.body.appendChild(b);
+  const gone = () => b.remove();
+  b.addEventListener('animationend', gone, { once: true });
+  setTimeout(gone, 1000);
+}
+
+/** A reaction (or '' to take it back), drawn as soon as it is kept on this device: sending it can take seconds. */
+async function reactNow(chat, conv, m, emoji, refresh, onSaved = () => {}) {
+  let shown = false;
+  const saved = () => {
+    shown = true;
+    // the reaction just made pops in when its bubble is drawn again
+    justReacted = emoji ? { k: `${conv}|${m.id}`, emoji, at: Date.now() } : null;
+    onSaved();
     refresh();
+  };
+  await chat.react(conv, m, emoji, { saved }).catch((x) => toast(x.message));
+  if (!shown) refresh();
+}
+
+// Parts of a bubble that a tap already means something on: a double tap there is not a reaction.
+// (role="button": a quote, which jumps; .tap-copy: inline code, which copies)
+const NOT_FOR_REACTING = 'a, button, [role="button"], audio, img, input, textarea, .poll, .chat-link, .tap-copy, .quote, .spoiler:not(.shown)'; // i18n-ignore: a CSS selector
+const TAP_MS = 350; // the most a tap, and the gap between two taps, may last
+const TAP_SLOP = 30; // how far apart (px) the two taps may land
+let lastTouchAt = 0; // when a finger last left any message
+
+/**
+ * Double-tap (or double-click) a message to send this wallet's favourite reaction; again takes it back.
+ * The taps are counted here: phones, iPhone Safari above all, do not reliably turn two taps into a dblclick.
+ */
+export function doubleTapReact(el, chat, conv, m, refresh, app = null) {
+  let start = null; // the finger down now: where, when, and whether it began on something tappable
+  let last = null; // the tap before: where and when
+  let mouseSkip = false; // the first click of a double click landed on something tappable (a spoiler it then showed)
+  let busy = false;
+  const fire = async (x, y) => {
+    if (busy) return;
+    busy = true;
+    const fav = favReaction(app);
+    const adding = (m.reacts || {}).me !== fav;
+    // the buzz and the burst once the reaction is kept (not for a person with no @name yet, who gets a note)
+    await reactNow(chat, conv, m, adding ? fav : '', refresh, () => (haptic('light'), adding && burst(x, y, fav)));
+    busy = false;
+  };
+  el.addEventListener('mousedown', (e) => {
+    if (e.detail <= 1) mouseSkip = Boolean(e.target.closest(NOT_FOR_REACTING));
+  });
+  el.addEventListener('touchstart', (e) => {
+    const p = e.touches.length === 1 ? e.touches[0] : null;
+    start = p ? { x: p.clientX, y: p.clientY, t: Date.now(), skip: Boolean(e.target.closest(NOT_FOR_REACTING)) } : null;
+    if (!p) last = null;
+  }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    const p = e.touches[0];
+    if (start && p && Math.hypot(p.clientX - start.x, p.clientY - start.y) > 10) start = null; // a scroll or a swipe
+  }, { passive: true });
+  el.addEventListener('touchend', (e) => {
+    const touchedAt = (lastTouchAt = Date.now());
+    const s = start;
+    start = null;
+    if (!s || s.skip || touchedAt - s.t > TAP_MS) {
+      last = null;
+      return;
+    }
+    if (last && s.t - last.t < TAP_MS && Math.hypot(s.x - last.x, s.y - last.y) < TAP_SLOP) {
+      last = null;
+      // no zoom, no second click and no word selected: the double tap was the reaction
+      if (e.cancelable) e.preventDefault();
+      fire(s.x, s.y);
+      return;
+    }
+    last = { x: s.x, y: s.y, t: touchedAt };
+  });
+  el.addEventListener('dblclick', (e) => {
+    // Made by a finger: counted above. Kept for the whole page, as the bubble may have been drawn again since.
+    if (Date.now() - lastTouchAt < 800) return;
+    if (mouseSkip || e.target.closest(NOT_FOR_REACTING)) return;
+    e.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    fire(e.clientX, e.clientY);
   });
 }
 
@@ -807,6 +1102,15 @@ export function jumpTo(list, m, quoteEl = null) {
 // "/tip @username {amount} {aid}": the asset by its id (a ticker can be anyone's), none for BEAM. @username may be
 // left out in a chat with one person, or when replying (the tip goes to whoever wrote that message).
 const TIP_RE = /^\/tip(?:\s+@([a-z][a-z0-9_]{2,31}))?\s+([0-9]{1,12}(?:[.,][0-9]{1,8})?)(?:\s+#?([0-9]{1,10}))?\s*$/i;
+
+/**
+ * Whether text that parseTip could not read was still meant as a tip: "/tip" alone, a name or a number right
+ * after it, or "/tip word number …". Such text is never posted as a message (the sender would think they tipped).
+ */
+export function looksLikeTip(text) {
+  const v = String(text || '').trim();
+  return /^\/tip(\s*$|\s*@|\s+[-+]?[0-9.,#])/i.test(v) || /^\/tip\s+\S+\s+[-+]?[0-9.,#]\S*(\s+\S+)?$/i.test(v);
+}
 
 /** A tip typed in the composer: {name, amount, aid} (amount as typed, a decimal), or null when it is not one. */
 export function parseTip(text) {
