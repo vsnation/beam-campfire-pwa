@@ -101,7 +101,9 @@ export default function activity(app, params = {}) {
   // Contact names on the rows and in the details (sealed per wallet; read once per unlock).
   loadContacts(app).then(() => render(wallet.state), () => {});
   const csvBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Save payment history as a CSV file'), 'data-testid': 'activity-csv', onclick: () => csvSheet(app) }, icon('download'));
-  const el = screen({ title: t('Activity'), tabs: 'activity', app, right: csvBtn }, listBox);
+  // opened from a chat (a tip's card): Back returns there
+  const back = params.from === 'chat' ? () => app.back('messages') : undefined;
+  const el = screen({ title: t('Activity'), tabs: 'activity', app, right: csvBtn, ...(back ? { back } : {}) }, listBox);
   return { el, destroy: () => off() };
 }
 

@@ -1,8 +1,8 @@
 {
  "app": "beam-campfire-pwa",
- "version": "0.2.30",
- "created": "2026-12-06T09:54:28.327Z",
- "manifest_sha256": "a3e3d5bd696b6c9190d9a67d58bd734f9661841e89ffe75c5569e39badb656ba",
+ "version": "0.2.31",
+ "created": "2026-12-06T10:34:03.189Z",
+ "manifest_sha256": "011c1906a138968f1a757b60865f3c8ec1623b4c5f8c7a69da3d05350b7df78a",
  "file_count": 394,
  "engine": {
   "wasm-client.js": "003ee399db55d5b6dd49ef5a4ef098f2765d956addbf9796bbf0d51c2898e6f0",

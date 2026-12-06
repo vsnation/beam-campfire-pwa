@@ -1,6 +1,6 @@
 {
  "app": "beam-campfire-pwa",
- "version": "0.2.30",
+ "version": "0.2.31",
  "files": [
   {
    "path": "app.js",
@@ -9,8 +9,8 @@
   },
   {
    "path": "css/app.css",
-   "sha256": "a35cb4128e6ee4fba82e18ff5a336b896e9817e8b010c2b2dd85f38630c84642",
-   "size": 110680
+   "sha256": "86b3734abea95020761bff04cd0f27a3af3080d34de6ae98a37be101fd0c9fd8",
+   "size": 110718
   },
   {
    "path": "css/payments.css",
@@ -49,53 +49,53 @@
   },
   {
    "path": "i18n/de.json",
-   "sha256": "0a48e1212d1ecadb93d63414af18d4bb44bd9f3b5b91d47f499e169f804ce401",
-   "size": 496136
+   "sha256": "5c67dd7b48e3f0f64cb7c850084e4adf1d83599f3ff14d1ee58d0533941d5d13",
+   "size": 496326
   },
   {
    "path": "i18n/es.json",
-   "sha256": "d07796cab131da685458847eeceb1fcaacbc9b3e4eec57724b0af7ea21f65476",
-   "size": 481936
+   "sha256": "2e24597cc57730cbc83424f1a49724056466fa9bc2e20ccba4ebc1fabc74c956",
+   "size": 482115
   },
   {
    "path": "i18n/fr.json",
-   "sha256": "fa1328e309397c95503b1fcab176028080e6758ea8dfd4367a399fbd526b332b",
-   "size": 501561
+   "sha256": "eb86316cd28f0bcd7bb222de11621a7ab31ca9f5d207bd0b4bd37600ba0624a6",
+   "size": 501752
   },
   {
    "path": "i18n/ja.json",
-   "sha256": "829087d243749db30f24bd6b8bebeafe02b2414305f9059e229e1e39220587a6",
-   "size": 560244
+   "sha256": "417a037139d9cd62d0ffd021a17b7d04e0baca0d16eea7acb14faa061c3ff69c",
+   "size": 560476
   },
   {
    "path": "i18n/ko.json",
-   "sha256": "ab9256c64dc503f259ce3af6679e2e833bd255e3833c46e3733397471c8d5234",
-   "size": 497109
+   "sha256": "932545b0f669dc59015b14994d74a68649c3cc7107875e28ed62c2d272ae547c",
+   "size": 497326
   },
   {
    "path": "i18n/pt-BR.json",
-   "sha256": "97b6c576c201b5d239dde57d2a763429bd7371d2c9ee9b851d4d7ff358d15124",
-   "size": 478381
+   "sha256": "5adfad753544627798e0c404773a863fb1869b02fde0781711c876944bfd8b0b",
+   "size": 478564
   },
   {
    "path": "i18n/ru.json",
-   "sha256": "81c17fbf959911051890165154be29d8c4b01308f85b5a3f3fac7769ca64cc53",
-   "size": 664922
+   "sha256": "12557a87bf5d81dcd4f9bbc34e02b5ff222c13c40ba705959ee60d3cb62f83e6",
+   "size": 665197
   },
   {
    "path": "i18n/tr.json",
-   "sha256": "72264d551e3df13168c18772064443e624ba13551bc36a12944ce0d5417348d5",
-   "size": 480300
+   "sha256": "cea72c92bf3503f10d92a5c9a439dde7c15e592141b74a9b7ed0779016d9c761",
+   "size": 480497
   },
   {
    "path": "i18n/vi.json",
-   "sha256": "7e11b92000cb62d39479eb3bb54ef9b48834a2ed0778fba30c1a32cd0a29025a",
-   "size": 515230
+   "sha256": "e229d59ecb3ccc638cae1e2b53343fd3b308bf86c598523222c7d5e0afcca7c7",
+   "size": 515438
   },
   {
    "path": "i18n/zh-Hans.json",
-   "sha256": "ac299eb4b8c27f368cbf8f127b5c046030c6e4f4691a5e234c4ce50d89ee4650",
-   "size": 451344
+   "sha256": "56cd8fa2ee7e418fee08417aad8bdded5fc209a43a59ec1ec3a1ae4b64a75601",
+   "size": 451528
   },
   {
    "path": "icons/apple-touch-icon.png",
@@ -899,8 +899,8 @@
   },
   {
    "path": "lib/nav.js",
-   "sha256": "af5c0580a6449ab3dbc15a8a1e233057d1d931ae3e167e394990e2e299f0667d",
-   "size": 3008
+   "sha256": "92f1dd52f677c95100f4b1c5a1c725da54c1e67a599182c7387669b45f6d6dd0",
+   "size": 3168
   },
   {
    "path": "lib/network.js",
@@ -1094,7 +1094,7 @@
   },
   {
    "path": "lib/version.js",
-   "sha256": "bc3bd88d949e880e7a77a101ccf4181471f19b435579c0ad28d7082b366f34d0",
+   "sha256": "9e3b11b1ec9d58f848f66852593f621961f84ee43853908ba15dd4571ac1297e",
    "size": 1276
   },
   {
@@ -1154,8 +1154,8 @@
   },
   {
    "path": "screens/activity.js",
-   "sha256": "eaea458a5c88c5940ff0c9806f065546458eabf1517882271e0479e340d51677",
-   "size": 11364
+   "sha256": "3453b58bd37b76051e6aa1e21799bfdc5d0ae00d2db0b81231633a70f8fe2c43",
+   "size": 11530
   },
   {
    "path": "screens/add_wallet.js",
@@ -1269,8 +1269,8 @@
   },
   {
    "path": "screens/chat_rich_ui.js",
-   "sha256": "e91531bf3326ba0ca2e55741a7906344afb3f5fb19db3b5e8d14d99a6840b29c",
-   "size": 63992
+   "sha256": "f84e71866aa88e21f37e44406516715c16aefa8e11ae903f605158cfd6b441ca",
+   "size": 64868
   },
   {
    "path": "screens/check_proof.js",

@@ -202,6 +202,13 @@ function quote(chat, conv, m, msgs, nameOf) {
   );
 }
 
+/** The › on a card that opens something, at the end of its first line. */
+function goMark() {
+  const c = icon('chevron');
+  c.classList.add('go');
+  return c;
+}
+
 /** The attachment part of a bubble: photo, voice, file card, poll or BEAM sent. */
 function attachment(chat, conv, m, refresh, nameOf, app = null) {
   if (m.tip) {
@@ -235,10 +242,22 @@ function attachment(chat, conv, m, refresh, nameOf, app = null) {
         const asset = tx && tx.asset_id != null && Number.isSafeInteger(Number(tx.asset_id)) ? Number(tx.asset_id) : aid;
         app.go('txStatus', { txId: m.tip.txId, amount: value, assetId: asset, fee: tx && tx.fee != null ? BigInt(tx.fee) : 0n, address: (tx && tx.receiver) || '' });
       };
-      return fbRow({ class: 'tip tip-open', type: 'button', 'data-testid': 'chat-tip', 'aria-label': t('{amount}: open the payment', { amount }), onclick: open }, icon('send'), h('strong', { text: amount }), s, icon('chevron'));
+      return fbRow({ class: 'tip tip-open', type: 'button', 'data-testid': 'chat-tip', 'aria-label': t('{amount}: open the payment', { amount }), onclick: open }, icon('send'), h('strong', { text: amount }), goMark(), s);
     }
     // Someone else's word only: a chat message cannot show that money moved. Only Activity can.
     const forMe = m.tipForMe === true;
+    if (forMe && app) {
+      // A tap opens Activity, where what really arrived is: the wallet's own record, never this message's word.
+      // (No payment is picked out for it: a chat message can not say which one is its own.)
+      return fbRow(
+        // (no aria-label: a screen reader reads the card itself, its "they say… not checked" included)
+        { class: 'tip claim tip-open', type: 'button', 'data-testid': 'chat-tip', onclick: () => app.go('activity', { from: 'chat' }) },
+        icon('receive'),
+        h('strong', { text: amount }),
+        goMark(),
+        h('span', { class: 's', text: t('They say they sent you this. Not checked: tap to see what arrived, in Activity.') }),
+      );
+    }
     const said = forMe ? t('They say they sent you this. Not checked: look in Activity.') : t('They say they sent this to {name}.', { name: nameOf(m.tip.to) || t('someone else') });
     return h('div', { class: `tip claim${forMe ? '' : ' other'}`, 'data-testid': 'chat-tip' }, icon(forMe ? 'receive' : 'send'), h('strong', { text: amount }), h('span', { class: 's', text: said }));
   }

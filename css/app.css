@@ -1419,7 +1419,8 @@ details.more.card { padding: 12px 16px; }
 .bubble .tip .s { width: 100%; font-size: 12px; opacity: 0.75; }
 /* Someone's word that they paid: no bold green, a dashed edge, and the words say it is not checked. */
 .bubble button.tip { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.bubble button.tip > svg:last-child { width: 16px; height: 16px; margin-left: auto; opacity: 0.6; }
+.bubble button.tip > svg.go { width: 16px; height: 16px; margin-left: auto; opacity: 0.6; }
+.bubble button.tip > .s { flex-basis: 100%; }
 .bubble button.tip:active { transform: scale(0.98); }
 .bubble .tip.claim { border: 1px dashed currentColor; border-radius: 10px; margin: 4px; }
 .bubble .tip.claim strong { font-weight: 600; }
