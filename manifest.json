@@ -1,6 +1,6 @@
 {
  "app": "beam-campfire-pwa",
- "version": "0.2.33",
+ "version": "0.2.34",
  "files": [
   {
    "path": "app.js",
@@ -9,8 +9,8 @@
   },
   {
    "path": "css/app.css",
-   "sha256": "eaae10a80abce407f1ae77577476799ba498fdf6612f568391dfb1578b2df7a9",
-   "size": 113398
+   "sha256": "dbdda69078a479c2fdbbfb7ce77ed44f5bbc5ea2cde81c9961f48d46301ff0a9",
+   "size": 113502
   },
   {
    "path": "css/payments.css",
@@ -1109,13 +1109,13 @@
   },
   {
    "path": "lib/version.js",
-   "sha256": "6e8bc0890bb4b8034d8b69998d26a603c34104947fa7e6e1ba226a29f04843a3",
+   "sha256": "3e2b021ebd33377fb9fc0c538416d878320c0489796d8815e271b79346f85176",
    "size": 1276
   },
   {
    "path": "lib/wallet.js",
-   "sha256": "17e5e56bee095e52ea3dcb5be03806f4d654e6a6b3a2b46763798858f97e329c",
-   "size": 37511
+   "sha256": "13df3efaef03c6cd69996e6de53c91654c4d97369909416743be30cbb8dbaf21",
+   "size": 38172
   },
   {
    "path": "lib/wallet_data.js",
@@ -1429,8 +1429,8 @@
   },
   {
    "path": "screens/fast_start.js",
-   "sha256": "d019a94d97009872438d5092a96f4ba029d826269c1f2002816f8a6e630047c7",
-   "size": 17276
+   "sha256": "29306b000e42313bda19a03f208153892d1b991190ddd1144487a9940742391f",
+   "size": 17551
   },
   {
    "path": "screens/fuddle.js",

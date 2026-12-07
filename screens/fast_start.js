@@ -30,7 +30,7 @@ import { icon } from '../lib/icons.js';
 import { primary, secondary, textButton, notice, progressBar, toast } from '../lib/ui.js';
 import { downloadRecovery, recoverySource, readRecoveryFile, RECOVERY_APPROX_MB, RECOVERY_OFFICIAL, RECOVERY_FALLBACK_HOST } from '../lib/recovery.js';
 import { markSetupDone, scanEnabled, setScan, isImported } from '../lib/session.js';
-import { wallet } from '../lib/wallet.js';
+import { wallet, PROGRESS_MS } from '../lib/wallet.js';
 import { onMobileData } from '../lib/network.js';
 import { walletNode } from '../lib/nodes.js';
 import { t, tk, tNodes } from '../lib/i18n.js';
@@ -237,7 +237,12 @@ export default function fastStart(app, params = {}) {
     );
     let buf;
     try {
+      let shownAt = 0;
       buf = await downloadRecovery((done, total) => {
+        // One screen update per PROGRESS_MS, and always the last (the bar's slide must finish: CLAUDE.md R17).
+        const now = performance.now();
+        if (done < total && now - shownAt < PROGRESS_MS) return;
+        shownAt = now;
         bar.firstChild.style.width = `${(done / total) * 100}%`;
         line.textContent = t('{done} of {total} MB ({percent}%)', { done: MB(done), total: MB(total), percent: Math.floor((done / total) * 100) });
       }, ctl.signal);

@@ -458,7 +458,7 @@ textarea.input { resize: none; min-height: 84px; }
 .big-amount { font-size: 32px; font-weight: 700; text-align: center; margin: 8px 0; word-break: break-all; }
 
 .progress { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
-.progress > div { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s; }
+.progress > div { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s linear; } /* <= the 200 ms between updates (lib/wallet.js PROGRESS_MS): each slide ends before the next */
 .progress.indeterminate > div { width: 35%; animation: indet 1.4s infinite ease-in-out; }
 @keyframes indet { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 .spinner { width: 22px; height: 22px; border: 3px solid var(--surface-2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
