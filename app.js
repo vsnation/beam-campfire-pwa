@@ -2,7 +2,7 @@
 import { applyLook, readTheme, readSkin } from './lib/theme.js';
 import { t, onLanguageChange } from './lib/i18n.js';
 import { h, clear } from './lib/dom.js';
-import { engineSupport, loadEngine, nodeGuard, walletFiles, onEngineAbort, flushEngine, tabGuard } from './lib/engine.js';
+import { engineSupport, loadEngine, nodeGuard, walletFiles, onEngineAbort, flushEngine, tabGuard, sinceLastSpend } from './lib/engine.js';
 import { oneTab } from './lib/one_tab.js';
 import { getPrefs } from './lib/store.js';
 import { listWallets, initialWallet, loadPrefs, savePrefs, scopeTo, forgetStoredBalances, nameOf, dbPathOf } from './lib/wallets.js';
@@ -319,8 +319,30 @@ onEngineAbort((why) => {
   app.setup = null;
   app.nav.clear();
   app.runLockHooks();
-  app.go('problem', { kind: 'engine' });
+  const walletId = app.record && app.record.id;
+  app.go('problem', { kind: 'engine', recentSpend: sinceLastSpend() < 5 * 60000, repeated: noteEngineCrash(walletId) >= 3 });
 });
+
+// The engine stopping again and again for one wallet: past three times in 30 minutes, its copy on this device
+// may be damaged and re-adding it from its 12 words is worth offering. Counted per wallet (a crash belongs to
+// the wallet that was open; a slow stop is not counted). An engine crash right after a reload is a known,
+// open race (CLAUDE.md R15) that hits about 1 start in 5, so one or two crashes say nothing about the file.
+function noteEngineCrash(walletId, now = Date.now()) {
+  if (!walletId) return 1;
+  try {
+    const KEY = 'beam_engine_crashes';
+    const all = JSON.parse(localStorage.getItem(KEY) || '{}');
+    const store = all && typeof all === 'object' && !Array.isArray(all) ? all : {};
+    const list = (Array.isArray(store[walletId]) ? store[walletId] : []).filter((at) => Number.isFinite(at) && now - at < 30 * 60000);
+    list.push(now);
+    store[walletId] = list.slice(-5);
+    for (const id of Object.keys(store)) if (!store[id].some((at) => now - at < 30 * 60000)) delete store[id];
+    localStorage.setItem(KEY, JSON.stringify(store));
+    return list.length;
+  } catch {
+    return 1;
+  }
+}
 
 // One tab at a time (lib/one_tab.js): asked by another tab, this one locks, saves and lets go.
 oneTab().onLetGo(() => app.letGoToOtherTab());

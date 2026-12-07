@@ -23,6 +23,7 @@ import { wallet } from '../lib/wallet.js';
 import { syncReason } from '../lib/sync.js';
 import { chatFor, forgetChat, cleanName, nameProblem, ChatError, NAME_MAX } from '../lib/chat.js';
 import { chatVaultFor } from '../lib/chat_vault.js';
+import { setChatHint } from '../lib/chat_hint.js';
 import { displayText, BODY_MAX_CHARS } from '../lib/chat_proto.js';
 import { haptic, tapFeedback } from '../lib/haptics.js';
 import { noteArrived, refreshUnread } from '../lib/chat_news.js';
@@ -48,7 +49,8 @@ export function chatOf(app) {
     app.chatLockHook = () => forgetChatState(app);
     app.lockHooks.add(app.chatLockHook);
   }
-  return chatFor(wallet.session, { vault: async () => chatVaultFor(app) });
+  const rec = app.record; // the hint goes to this wallet, whatever is open when me() answers
+  return chatFor(wallet.session, { vault: async () => chatVaultFor(app), onMe: (named) => (rec ? setChatHint(rec, named) : undefined) });
 }
 
 /** A ChatError (or any error) in words, never blaming the person. */

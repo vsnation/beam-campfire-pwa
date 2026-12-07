@@ -67,8 +67,9 @@ export default function settings(app) {
   const langSel = languageSelect();
   const langSub = languageRowNote();
 
-  const faceRowBox = h('div');
-  (async () => {
+  // The row is drawn at once (its answer comes a moment later), so nothing below it moves under a finger.
+  const faceRowBox = h('div', {}, row('face', 'Face ID / Touch ID', '…', () => {}));
+  const faceDone = (async () => {
     const on = hasPasskey(app);
     const avail = on || (await passkeyAvailable());
     put(faceRowBox, 
@@ -110,8 +111,8 @@ export default function settings(app) {
     h('span', { class: 'main' }, h('div', { class: 't', text: t('Also ask the public copies') }), h('div', { class: 's wrap', text: t("GitHub and jsDelivr, when you check for updates. They see your IP. Off: only this app's address and the one you added.") })),
     onlySw,
   );
-  publicRow.hidden = true;
-  app.updates.canOnlyChosen().then((ok) => {
+  publicRow.hidden = !app.updates.onlyChosen();
+  const publicDone = app.updates.canOnlyChosen().then((ok) => {
     if (ok || app.updates.onlyChosen()) publicRow.hidden = false;
   });
   function setUpdSub() {
@@ -185,5 +186,9 @@ export default function settings(app) {
       row('trash', t('Delete wallet from this device'), null, () => app.go('deleteWallet'), { 'data-testid': 'delete-wallet' }),
     ),
   );
+  // Every row that is filled in later is in place: el.dataset.settled (tests tap rows only after it).
+  Promise.allSettled([faceDone, publicDone]).then(() => {
+    el.dataset.settled = '1';
+  });
   return { el, destroy: offU };
 }

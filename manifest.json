@@ -1,16 +1,16 @@
 {
  "app": "beam-campfire-pwa",
- "version": "0.2.32",
+ "version": "0.2.33",
  "files": [
   {
    "path": "app.js",
-   "sha256": "9a85a12ad10c246e16b3ad168b2c0f6e490555db6c47730964433a13b84329d5",
-   "size": 24767
+   "sha256": "17d0661604c4b21fdd3a29364b92853f59b6075c559a15b465bdd644afc9b59a",
+   "size": 26045
   },
   {
    "path": "css/app.css",
-   "sha256": "fc75ab3f1e94e94b78e27b2cd8b63559205295415b1299bec650852024a15ce0",
-   "size": 113261
+   "sha256": "eaae10a80abce407f1ae77577476799ba498fdf6612f568391dfb1578b2df7a9",
+   "size": 113398
   },
   {
    "path": "css/payments.css",
@@ -49,53 +49,53 @@
   },
   {
    "path": "i18n/de.json",
-   "sha256": "82885851de505e3f49204bcb8eca3a7ce77c5334f5819a47133d603ea18b68df",
-   "size": 498183
+   "sha256": "0aca285937f4d5fb1ecc96880fcd80379adde61b7d8a3e71ecb118642060440c",
+   "size": 499264
   },
   {
    "path": "i18n/es.json",
-   "sha256": "b2f0215be4fb4a172ee6dc43352bbe9c2b7b67fd8c9abff59f15b17141018e35",
-   "size": 483922
+   "sha256": "6ab8d0cadbac842fef190a3c2709b0d656ec90c5658810470663849bc64958dd",
+   "size": 484969
   },
   {
    "path": "i18n/fr.json",
-   "sha256": "ed3652036b03f19fdeb98b58a2c5d603fb5213d51689fedea3d7e67894ee81a3",
-   "size": 503701
+   "sha256": "57c9e74a6f657451951d997f8c0b42cc532cea9b76cae0b52406ffb9a1d3cc5a",
+   "size": 504788
   },
   {
    "path": "i18n/ja.json",
-   "sha256": "eb3c8656e2e0d812c1868b9e9a82805cd294209f582e812b9b35a565d2a80799",
-   "size": 562564
+   "sha256": "ad1b0a68747f4da57493d9ba1c69daf5913f42777314ea9bae56d08f7b7527a3",
+   "size": 563785
   },
   {
    "path": "i18n/ko.json",
-   "sha256": "3f5e0ea4ecf870c71e31e3260f29d0ad9774374a8ed94bce6c72aa7ffe1bcc86",
-   "size": 499064
+   "sha256": "8fc3818ffcf524fa725f5bc4e560ed1eb8d0757b4d37df858c2d9c2affda4567",
+   "size": 500116
   },
   {
    "path": "i18n/pt-BR.json",
-   "sha256": "d87259d2e874c3ddaf02c80eb6599b9bd3552b7e00d62c62a434e10f9a0dcfcd",
-   "size": 480401
+   "sha256": "29b30b7d643dab783a0e052268995d4160eb4b5343fa1f87099b179da2b31538",
+   "size": 481444
   },
   {
    "path": "i18n/ru.json",
-   "sha256": "20782b3291be9016bfeee1a844d49a9a3c21e3a42ee4d8e9807b235b3f32a2dc",
-   "size": 667877
+   "sha256": "e87e03495466daee14a467c39c3cb9d465b442282cae7083bf8038c1e76e66a7",
+   "size": 669337
   },
   {
    "path": "i18n/tr.json",
-   "sha256": "222c20664e233462530fb39cd670354f4c32ec6f0716ac8027140b18a30ba9a3",
-   "size": 482264
+   "sha256": "24c0e5abef3ade906e8c9202d42155ced2d0b1303ecebe6849ebc14f8b5cbb38",
+   "size": 483245
   },
   {
    "path": "i18n/vi.json",
-   "sha256": "456e681f4a20f848462d256e73fa4a781e0534e7b690f7af7e3f8e78c6e54124",
-   "size": 517449
+   "sha256": "f8c8786a941fe5f69e031a6a41f363a436087c6757fe8744a69beb2169a08c8b",
+   "size": 518575
   },
   {
    "path": "i18n/zh-Hans.json",
-   "sha256": "79e161f92b872209e5eebe9631a6b6fef5c8db02339c7f7365f30e7fd27ac1b3",
-   "size": 453170
+   "sha256": "44a9e280dc640ec0c1a1e395edaa48fcd6afa3e161bc20546c2cd01e54fa0476",
+   "size": 454167
   },
   {
    "path": "icons/apple-touch-icon.png",
@@ -474,8 +474,8 @@
   },
   {
    "path": "lib/chat.js",
-   "sha256": "61878b7ae5ca2b0f39387b343b660b5307531710aad2894b52fe6f61b9a836db",
-   "size": 85099
+   "sha256": "01f7d1a4bf907295b48d71fda25bbe5d54f2bac75453ee3c281d149d8d00c9c7",
+   "size": 85506
   },
   {
    "path": "lib/chat_backup.js",
@@ -488,14 +488,19 @@
    "size": 13318
   },
   {
+   "path": "lib/chat_hint.js",
+   "sha256": "62b42a58a21ccccd68bb91b45cbd4980e41b8d7c600c0697605e27f342233108",
+   "size": 1959
+  },
+  {
    "path": "lib/chat_media.js",
    "sha256": "a8db267815528f30045efaa6f1548780c20bf040dc3be81b0f8a07f1ad5d5f8b",
    "size": 5861
   },
   {
    "path": "lib/chat_news.js",
-   "sha256": "db43e6fe1f90a3239dd82a2e4ebbb4a5813c58301ed995d85c451dfbc6a3c1bb",
-   "size": 4481
+   "sha256": "32d3578c4f7cb08143afebd077340938d6a7abf82e1d4d084b13513fa0130bf2",
+   "size": 5678
   },
   {
    "path": "lib/chat_proto.js",
@@ -529,8 +534,8 @@
   },
   {
    "path": "lib/contracts.js",
-   "sha256": "0e69ec2beaa08c9da7589d1b3349e498fc3214dce0f442e94d5b0b8cefb8fe5e",
-   "size": 38439
+   "sha256": "fd11acb00882d5f6a53786c7eb171cb1ebfbdb5606a71bffab9087c2833c088c",
+   "size": 38759
   },
   {
    "path": "lib/dapps/catalogue.js",
@@ -639,8 +644,8 @@
   },
   {
    "path": "lib/engine.js",
-   "sha256": "1fe841fc60776431fa0d3185ba9bac7e3cc3f4d09efc46f6de456d785f33fba3",
-   "size": 39390
+   "sha256": "06f0d7632a8c72bd221dae9f4077e673c8dfe0ccd5f871c858721678c20c2509",
+   "size": 51558
   },
   {
    "path": "lib/envelope.js",
@@ -1104,7 +1109,7 @@
   },
   {
    "path": "lib/version.js",
-   "sha256": "4c8b5112e2bc3de6b11d15ee78d56bd555ae55b80538666187eb566d1801d4a8",
+   "sha256": "6e8bc0890bb4b8034d8b69998d26a603c34104947fa7e6e1ba226a29f04843a3",
    "size": 1276
   },
   {
@@ -1279,8 +1284,8 @@
   },
   {
    "path": "screens/chat_news_ui.js",
-   "sha256": "3a4aa2413d2d6ff0d4b2905a026b5efb67961fe374c197d82e0852091b6c6396",
-   "size": 8725
+   "sha256": "266eb54c6c9ec175a484b614fc5d03ea4c7356256e07d48f439468564ecdd7a0",
+   "size": 10659
   },
   {
    "path": "screens/chat_rich_ui.js",
@@ -1469,8 +1474,8 @@
   },
   {
    "path": "screens/messages.js",
-   "sha256": "0fa14f20e0262acec55e525b3927414337ba236245537b16b0c05e079f26fd11",
-   "size": 43046
+   "sha256": "8724fc626423f4fffaedc23ef8aa61a5ff555b8135e79eb9a868d26bb50a6a18",
+   "size": 43253
   },
   {
    "path": "screens/minter.js",
@@ -1624,8 +1629,8 @@
   },
   {
    "path": "screens/problem.js",
-   "sha256": "73f7e6f796ec54f507a2475678e62a071ee05c71830e14c6efc8f7b0c561fa53",
-   "size": 5151
+   "sha256": "fb960f322aa4fdc5f6bbc72ce822e96f16fc54ea6a8a9e6fd0fe520f7d9fc9a1",
+   "size": 6040
   },
   {
    "path": "screens/receive.js",
@@ -1674,8 +1679,8 @@
   },
   {
    "path": "screens/settings.js",
-   "sha256": "843e004eba47727b64328ffe9b7087012b1209cdafc6685fd3c9d6b945ca5ab5",
-   "size": 12829
+   "sha256": "41c2d85c5d5a38a3308b12dbcb4651f98979735ebd65b332d072a6884275272e",
+   "size": 13246
   },
   {
    "path": "screens/split_review.js",
@@ -1809,13 +1814,13 @@
   },
   {
    "path": "vendor/engine/wasm-client.js",
-   "sha256": "003ee399db55d5b6dd49ef5a4ef098f2765d956addbf9796bbf0d51c2898e6f0",
-   "size": 262725
+   "sha256": "6475384510c9ab6510bb931456918bea4e2f01684c371f4c8384daf44339a6f8",
+   "size": 262967
   },
   {
    "path": "vendor/engine/wasm-client.wasm",
-   "sha256": "d6ff0ba84c23a6cdb7fdbfd3a57596cd948af276ad0df3f894b5238b8846b67d",
-   "size": 5862201
+   "sha256": "aec1c2f0fc21cb1f41f02e60672991c8c3867ab6b708718e33185a324eadc2c8",
+   "size": 5863487
   },
   {
    "path": "vendor/engine/wasm-client.worker.js",

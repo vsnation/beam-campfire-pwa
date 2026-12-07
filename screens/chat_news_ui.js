@@ -8,7 +8,8 @@ import { haptic } from '../lib/haptics.js';
 import { wallet } from '../lib/wallet.js';
 import { t, tn } from '../lib/i18n.js';
 import { displayText } from '../lib/chat_proto.js';
-import { news, setNewsHandlers, mayAnnounce, cardFor, badgeText, CHAT_SCREENS, WATCH_MS, SHOW_MS, BUZZ_GAP_MS } from '../lib/chat_news.js';
+import { news, setNewsHandlers, mayAnnounce, cardFor, badgeText, CHAT_SCREENS, WATCH_MS, SHOW_MS, BUZZ_GAP_MS, SETTLE_MS, watcherReads } from '../lib/chat_news.js';
+import { chatHint, setChatHint, hasChatRecords } from '../lib/chat_hint.js';
 import { chatOf, avatar, at } from './messages.js';
 import { groupAvatar, groupName } from './chat_groups_ui.js';
 
@@ -58,10 +59,44 @@ export function installChatNews(app, { needsWallet = () => true } = {}) {
   let shown = []; // conversations on the card now, newest last
 
   const chatNow = () => (app.dbPass && wallet.session ? chatOf(app) : null);
+  // Nothing is read until the wallet has connected and caught up, and stayed so for a moment: the first seconds
+  // after an unlock are the engine's busiest, and opening its apps then is what froze Beam PWA 0.2.32 on Home
+  // (engine patch 0119 fixed the cause; this keeps the watcher out of that window anyway).
+  let syncedSince = null;
+  const settled = () => syncedSince !== null && Date.now() - syncedSince >= SETTLE_MS;
+  let settleTimer = null;
+  wallet.onChange(() => {
+    const s = wallet.state && wallet.state.sync;
+    if (s && s.state === 'synced') {
+      if (syncedSince === null) {
+        syncedSince = Date.now();
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => {
+          if (!settled()) return;
+          refresh();
+          if (!timer && !reading) tick();
+        }, SETTLE_MS + 50);
+      }
+    } else syncedSince = null;
+  });
+
+  // Only a wallet that has, or may have, an @name is read at all (lib/chat_news.js watcherReads): a wallet made
+  // here and never in Messages costs the engine nothing on Home.
+  async function mayRead() {
+    const rec = app.record;
+    if (!rec || !app.dbPass) return false;
+    const [hint, hasChats] = await Promise.all([chatHint(rec), hasChatRecords(rec)]);
+    if (app.record !== rec || !app.dbPass) return false; // locked or switched meanwhile
+    const ok = watcherReads({ hint, record: rec, hasChats });
+    if (!hint && !ok) setChatHint(rec, false);
+    return ok;
+  }
 
   async function refresh() {
     const chat = chatNow();
     if (!chat) return news.set(0);
+    if (!settled()) return; // counted once the wallet has caught up (above)
+    if (!(await mayRead()) || chatNow() !== chat) return;
     try {
       const s = await chat.unreadSummary();
       if (app.dbPass && chatNow() === chat) news.set(s.total, s.convs);
@@ -173,15 +208,18 @@ export function installChatNews(app, { needsWallet = () => true } = {}) {
     timer = null;
     if (hidden()) return; // carried on when the app is back in sight
     const chat = chatNow();
-    if (chat && !reading && needsWallet(app.currentName) && !CHAT_SCREENS.has(app.currentName)) {
+    if (chat && settled() && !reading && needsWallet(app.currentName) && !CHAT_SCREENS.has(app.currentName)) {
       reading = true;
       try {
-        let r;
-        let reads = 0;
-        do {
-          r = await chat.receive({ acks: false }); // delivery notes go when the chat is opened
-          if (r.added.length) await arrived(r.added);
-        } while (r.more && app.dbPass && ++reads < 20);
+        // (a wallet that cannot have a name skips the read; the next beat looks again)
+        if ((await mayRead()) && chatNow() === chat) {
+          let r;
+          let reads = 0;
+          do {
+            r = await chat.receive({ acks: false }); // delivery notes go when the chat is opened
+            if (r.added.length) await arrived(r.added);
+          } while (r.more && app.dbPass && ++reads < 20);
+        }
       } catch {
         /* tried again on the next beat */
       } finally {
@@ -203,6 +241,8 @@ export function installChatNews(app, { needsWallet = () => true } = {}) {
   });
   // A lock (or a switch to another wallet): nothing of this wallet's chats stays on screen or on the icon.
   app.lockHooks.add(() => {
+    syncedSince = null;
+    clearTimeout(settleTimer);
     removeCard();
     news.set(0, {});
     iconBadge(0);

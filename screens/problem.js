@@ -24,7 +24,7 @@ export const TRIPWIRE_TEXT =
 export default function problem(app, p = {}) {
   if (p.kind === 'tripwire') return tripwire(app);
   if (p.kind === 'bypassed') return bypassed();
-  if (p.kind === 'engine') return engineStopped();
+  if (p.kind === 'engine') return engineStopped(p);
   const integrity = p.kind === 'integrity';
   const el = screen(
     { title: integrity ? t('Security check failed') : t("This browser can't run Beam PWA"), actions: [primary(t('Try again'), () => location.reload())] },
@@ -59,11 +59,23 @@ function tripwire(app) {
 /* The wallet engine's runtime aborted: no wallet can run in this page any more, and
  * it would otherwise sit there reaching no node and seeing no payment. A reload starts
  * a new engine; the wallet on this device is untouched. */
-function engineStopped() {
+function engineStopped(p = {}) {
+  // Just after a payment, its record may not have been saved: never let "nothing happened" invite a second send.
   const el = screen(
     { title: t('The wallet stopped'), actions: [primary(t('Start it again'), () => location.reload(), { 'data-testid': 'engine-reload' })] },
-    h('div', { 'data-testid': 'engine-stopped' }, notice('warn', t('The wallet engine in this page stopped working. Nothing happened to your wallet or your coins.'))),
-    h('p', { class: 'lead', text: t('Start it again, then unlock with your password. A payment that was under way carries on.') }),
+    h(
+      'div',
+      { 'data-testid': 'engine-stopped' },
+      p.recentSpend
+        ? notice('warn', t('The wallet engine in this page stopped working, just after a payment. Your coins are safe.'))
+        : notice('warn', t('The wallet engine in this page stopped working. Nothing happened to your wallet or your coins.')),
+    ),
+    p.recentSpend
+      ? h('p', { class: 'lead', 'data-testid': 'engine-check-payment', text: t('Start it again and look in Activity. The payment may be on its way even if Activity does not show it: do not send it again until the person you paid says it did not arrive.') })
+      : h('p', { class: 'lead', text: t('Start it again, then unlock with your password. A payment that was under way carries on.') }),
+    p.repeated
+      ? h('div', { 'data-testid': 'engine-repeated' }, notice('info', t('If it stops again each time you open this wallet, its copy on this device may be damaged. Your coins are on the blockchain: add the wallet again with its 12 words (Wallets, Add a wallet, Restore with 12 words).')))
+      : null,
   );
   return { el };
 }

@@ -493,6 +493,8 @@ textarea.input { resize: none; min-height: 84px; }
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px);
   background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 15px; z-index: 80; width: max-content; max-width: min(90vw, 440px); text-align: center; border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  /* A toast only says something: a tap goes to what is under it (it used to swallow a tap on the row below). */
+  pointer-events: none;
 }
 .banner { display: flex; align-items: center; gap: 10px; }
 
